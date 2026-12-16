@@ -4,40 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>연운 퀘스트 체크리스트</title>
-<!--
-Song Myung subset font notice
-Copyright 2018 The Song Myung Project Authors.
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-License text: https://opensource.org/license/OFL-1.1
-
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework within which fonts may be shared and improved in partnership with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
-"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
-"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
-"Modified Version" refers to any derivative made by adding to, deleting, or substituting, in part or in whole, any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
-"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
-
-PERMISSION AND CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
-1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
-2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
-3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.
-5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
-
-TERMINATION
-This license becomes null and void if any of the above conditions are not met.
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
--->
 <style>
   :root {
     color-scheme:dark;
@@ -47,14 +13,6 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
     --card-shadow:0 18px 48px #0007; --control:#1d150f;
     --hero-shade:linear-gradient(90deg,#17110df0 0%,#17110d9c 48%,#17110d20 100%),linear-gradient(0deg,#17110dbb,transparent 72%);
     --card-sheen:linear-gradient(145deg,#ffffff0a,transparent 48%);
-  }
-  @font-face {
-    font-family: "Song Myung";
-    src: url("data:font/woff2;base64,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") format("woff2");
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    unicode-range: U+0020,U+AC04,U+C2A4,U+C5F0,U+C6B4,U+C77C,U+C8FC,U+D018,U+D2B8;
   }
   * { box-sizing:border-box; }
   html { min-height:100%; background:var(--page); }
@@ -85,7 +43,8 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
     font-size:10px; letter-spacing:.28em; font-weight:800;
   }
   .eyebrow::before { content:""; width:26px; height:1px; background:var(--accent-bright); opacity:.8; }
-  h1 { margin:10px 0 5px; color:#f5f0e6; font-family:"Song Myung","Gungsuh","궁서","Batang","바탕",serif; font-size:clamp(34px,5vw,48px); font-weight:400; letter-spacing:.12em; text-shadow:0 3px 18px #0009; }
+  h1 { margin:10px 0 5px; font-size:clamp(34px,5vw,48px); line-height:1.65; }
+  .hero-title-image { display:block; width:auto; max-width:100%; height:1.65em; }
   .subtitle { margin:0; color:#e0dbcf; font-size:13px; letter-spacing:.02em; }
   .settings-button {
     position:absolute; top:25px; right:25px; z-index:2; width:40px; height:40px;
@@ -170,7 +129,8 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
     min-height:67px; margin:0 0 2px; border-bottom:1px solid var(--line-soft);
   }
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
-  .section-head h2 { font-family:"Song Myung","Batang","바탕",serif; font-weight:400; }
+  .section-head h2 { display:flex; align-items:center; line-height:1; }
+  .section-title-image { display:block; width:auto; height:1.65em; }
   .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
   .reset-notice { color:var(--muted); font-size:10px; font-weight:500; letter-spacing:0; white-space:nowrap; }
   .section-progress { display:flex; align-items:center; gap:7px; }
@@ -245,7 +205,7 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
     <button class="settings-button" id="openSettings" type="button" aria-label="배경 이미지 설정" aria-expanded="false" title="배경 이미지 설정">⚙</button>
     <div class="hero-copy">
       <div class="eyebrow">WHERE WINDS MEET</div>
-      <h1>연운 퀘스트</h1>
+      <h1 class="hero-title"><img class="hero-title-image" alt="연운 퀘스트"></h1>
       <p class="subtitle">오늘의 할 일을 하나씩 완료해 보세요.</p>
     </div>
   </header>
@@ -289,6 +249,12 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 </main>
 <script>
 const APP_STATE_KEY = "yeonun-quest-app-state-v1";
+const TITLE_IMAGES = {
+  main: "data:image/webp;base64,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",
+  daily: "data:image/webp;base64,UklGRrgBAABXRUJQVlA4TKwBAAAvN4AHEN9jIG2b+Pd5IWf7NYz8OCts27aNVR5JajZtG7KmrfoG3gx4AkEAwABaQm1CIAgFMD4EITAAAAMBFAIIfnRwehCECbWY8dYmfAi3nOeF4JsGoxCINIyFHiUAbEmSTVt9bNs2r23btm3v+fujta7vfYvov9G2bVI0Zu0M/Gknk36ARKPiqv5mr0PxLok94SxcH/YpqzONntwfNCmBAL3JeSQ1UnYJq/5aEOP5Q9LQRGsySOmeV6KTQxQbbRYdXFTTAIxTH4AlqoOE7nklmWcigXbEu+eSWq1TFkA3jZXjlrgzhlbKgNEkdQOYp7pSN5wSxcD9Zt/WrZaV5fIupm+kDRnEdMItkQLLHWAF6+Tp41GbGsD9HLdEYvCt9/f4K+PZapRTsk1EdBAB2HWGxBK1wdU7luOUqIfOemkEIvUBs/jK1UxPe8sJzfJLwjS1T4LASmuRiGQag/mYvDyS6oaVKT3zsC1S5YQGfkmQugDsHkvoDjX3Sn61FO+SeCgNYGtBQhesXHK9f/BwM88tEQ3JAAzn8bRWu+mXqndMcEkYOyrik+YQ418xAA==",
+  weekly: "data:image/webp;base64,UklGRgICAABXRUJQVlA4TPUBAAAvOIAHEB45tm2btlX/gvaSnHP3fu1lL5vf/z/9lX0bkW1ljmxbmdUqX2c4AAAQTGZl27Zt27bdZdu28dm2bdu27RS5bdtQ93S+IjOEoEE2IYIHOFWXZStmDb8JGRVUnNxaFAcxiawX/xP5VDaCHjEwEPhp+XKpQ2kuw02vRPjTjav8gGUytOIZXLdahkCAkhFynmuUytAoFSOw9uYmJRk8bpp3+KF2pt3u8ogujVALwz77onxhCrVSPsLoQdWRMrXPtP3Znv/Wy68l+cTSTF1JS0MwzMPhU/PpA9daJjAL9F6GiDZQLmdwB7bWbhaS5RJ2ftxlxD2MvttmvAhanhBwVT7WTcDyyfnRDFSBJEk+JNoPpue6aB3cYCdJkMjQi3d2hIjLeYwZUZqRWTg4j4pfdaXtPrZXs9Dgo1j3kRBp6rwc1wOOyVmRppiNN7W15AyMVVWZJ5e0yatOt+jlLJvTN2FCnx2QKu6D7ZLtiimpAdx+v+nms4u8ya/7Kb8EptVr5fWN1fBHfezKuEM1Z66OHOkPSuR2JPPFOUngpUHKKzqwn04N/46/xSntTtTnJE+tztabvq9dX7P8oxIPDnhOfJWim+Sqltly2COttnawfHPkSFXVEZkTTyAZNMnDnfGmp2fDm42Zpizd6kFLMdMFJVBmIgUA"
+};
+document.querySelector(".hero-title-image").src = TITLE_IMAGES.main;
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
 const IMAGE_STORE = "images";
@@ -533,7 +499,12 @@ function render() {
     const card = document.createElement("section"); card.className = "section";
     const head = document.createElement("div"); head.className = "section-head";
     const titleGroup = document.createElement("div"); titleGroup.className = "section-title-group";
-    const heading = document.createElement("h2"); heading.textContent = section.title;
+    const heading = document.createElement("h2");
+    const headingImage = document.createElement("img");
+    headingImage.className = "section-title-image";
+    headingImage.alt = section.title;
+    headingImage.src = section.id === "daily" ? TITLE_IMAGES.daily : TITLE_IMAGES.weekly;
+    heading.append(headingImage);
     const resetNotice = document.createElement("span");
     resetNotice.className = "reset-notice";
     resetNotice.textContent = `[${formatNextResetDate(section.id)}] 6시에 초기화 됨`;
