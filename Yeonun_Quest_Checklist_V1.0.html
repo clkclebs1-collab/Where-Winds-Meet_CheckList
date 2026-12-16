@@ -232,7 +232,7 @@
   </section>
 
   <div class="toolbar">
-    <div class="progress" id="progress">완료 <strong>0 / 8</strong></div>
+    <div class="progress" id="progress">전체 진행 현황 <strong>0 / 8</strong> 완료</div>
     <div class="toolbar-actions">
       <button class="add-main" id="toggleAdd" type="button">＋ 퀘스트 추가</button>
     </div>
@@ -440,7 +440,6 @@ function render() {
         render();
       };
       label.style.cursor="pointer";
-      label.addEventListener("click",e=>{e.stopPropagation();toggleTask();});
       const del = document.createElement("button"); del.className="delete"; del.type="button"; del.textContent="×"; del.title="퀘스트 삭제"; del.setAttribute("aria-label",task.text+" 삭제");
       del.addEventListener("click",()=>{section.tasks=section.tasks.filter(t=>t.id!==task.id);save();render();});
       li.append(handle,check,label,del); list.append(li);
@@ -460,7 +459,7 @@ function render() {
       li.addEventListener("pointerleave",cancelDragHold);
       li.addEventListener("pointercancel",cancelDragHold);
       li.addEventListener("click",e=>{
-        if(e.target.closest(".delete") || e.target.matches("input") || e.target.closest(".task") || li.classList.contains("dragging")) return;
+        if(e.target.closest(".delete") || e.target.closest(".check") || li.classList.contains("dragging")) return;
         toggleTask();
       });
       li.addEventListener("dragstart",e=>{
