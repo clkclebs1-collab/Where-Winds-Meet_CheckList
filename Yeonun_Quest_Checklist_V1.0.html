@@ -256,11 +256,11 @@
 </main>
 <script>
 const APP_STATE_KEY = "yeonun-quest-app-state-v1";
-const LEGACY_STORAGE_KEYS = {
-  tasks: "yeonun-quest-checklist-v1",
-  imageUrl: "yeonun-quest-image-url-v1",
-  resetPeriods: "yeonun-quest-reset-period-v1"
-};
+const OLD_STORAGE_KEYS = [
+  "yeonun-quest-checklist-v1",
+  "yeonun-quest-image-url-v1",
+  "yeonun-quest-reset-period-v1"
+];
 document.body.dataset.theme = "gold";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
@@ -277,6 +277,7 @@ function createDefaultData() {
   ];
 }
 
+// Read only the current unified key. Old separate keys are never imported.
 let storedAppState = {};
 try {
   const parsed = JSON.parse(localStorage.getItem(APP_STATE_KEY));
@@ -284,21 +285,10 @@ try {
 } catch (error) {
   console.warn("통합 저장 데이터 읽기 실패", error);
 }
-function readLegacyJson(key, fallback) {
-  try {
-    const value = localStorage.getItem(key);
-    return value === null ? fallback : JSON.parse(value);
-  } catch {
-    return fallback;
-  }
-}
 
 let data;
 try {
-  const savedTasks = Array.isArray(storedAppState.tasks)
-    ? storedAppState.tasks
-    : readLegacyJson(LEGACY_STORAGE_KEYS.tasks, null);
-  data = Array.isArray(savedTasks) ? savedTasks : createDefaultData();
+  data = Array.isArray(storedAppState.tasks) ? storedAppState.tasks : createDefaultData();
 
   // Keep only the current two standard sections; discard legacy section records.
   const seenSections = new Set();
@@ -308,7 +298,7 @@ try {
     return true;
   });
 
-  // Restore a standard section if it is missing from an older save.
+  // Restore a standard section if it is missing from the saved state.
   for (const base of createDefaultData()) if (!data.some(section => section.id === base.id)) data.push(base);
 
   // Remove duplicate task labels within each category.
@@ -325,18 +315,12 @@ try {
   data = createDefaultData();
 }
 
-let legacyImageUrl = "";
-try {
-  legacyImageUrl = localStorage.getItem(LEGACY_STORAGE_KEYS.imageUrl) || "";
-} catch {}
-const legacyResetPeriods = readLegacyJson(LEGACY_STORAGE_KEYS.resetPeriods, {});
-const storedResetPeriods = storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
-  ? storedAppState.resetPeriods
-  : legacyResetPeriods;
 const appState = {
   tasks: data,
-  imageUrl: typeof storedAppState.imageUrl === "string" ? storedAppState.imageUrl : legacyImageUrl,
-  resetPeriods: storedResetPeriods && typeof storedResetPeriods === "object" ? storedResetPeriods : {}
+  imageUrl: typeof storedAppState.imageUrl === "string" ? storedAppState.imageUrl : "",
+  resetPeriods: storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
+    ? storedAppState.resetPeriods
+    : {}
 };
 
 function save() {
@@ -344,32 +328,26 @@ function save() {
   localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
 }
 
-// Save the merged state first. Only after that succeeds, attempt to remove
-// every former key independently so one failed removal cannot block the others.
-function migrateLegacyStorage() {
-  try {
-    save();
-  } catch (error) {
-    console.error("통합 저장 데이터 기록 실패. 기존 저장 키를 유지합니다.", error);
-    return;
-  }
-
-  const remainingKeys = [];
-  for (const key of Object.values(LEGACY_STORAGE_KEYS)) {
+// Development cleanup: discard the old app-specific keys without importing them.
+function removeOldStorageKeys() {
+  const failedKeys = [];
+  for (const key of OLD_STORAGE_KEYS) {
     try {
       localStorage.removeItem(key);
-      if (localStorage.getItem(key) !== null) remainingKeys.push(key);
+      if (localStorage.getItem(key) !== null) failedKeys.push(key);
     } catch (error) {
-      remainingKeys.push(key);
+      failedKeys.push(key);
       console.warn(`기존 저장 키 삭제 실패: ${key}`, error);
     }
   }
-
-  if (remainingKeys.length) {
-    console.error("일부 기존 저장 키가 남아 있습니다.", remainingKeys);
+  if (failedKeys.length) {
+    console.error("삭제되지 않은 기존 저장 키가 있습니다.", failedKeys);
   }
 }
-migrateLegacyStorage();
+
+// Keep the current unified state, then remove every formerly used app key.
+save();
+removeOldStorageKeys();
 const root = document.getElementById("sections");
 let dragged = null;
 let localImageObjectUrl = null;
