@@ -71,6 +71,9 @@
     transition:background .2s,border-color .2s,transform .2s;
   }
   .settings-button:hover { background:#101512d9; border-color:var(--accent-bright); transform:rotate(25deg); }
+  .settings-button[aria-disabled="true"] { opacity:.48; cursor:not-allowed; }
+  .settings-button[aria-disabled="true"]:hover { background:#10151280; border-color:#ffffff55; transform:none; }
+
   .settings-panel {
     display:none; margin:14px 0 0; padding:20px 22px; border:1px solid var(--line);
     border-radius:13px; background:var(--surface); box-shadow:var(--card-shadow);
@@ -154,6 +157,12 @@
     min-height:67px; margin:0 0 2px; border-bottom:1px solid var(--line-soft);
   }
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
+  .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
+  .section-progress { display:flex; align-items:center; gap:7px; }
+  .section-progress-track { width:68px; height:4px; overflow:hidden; border-radius:5px; background:color-mix(in srgb,var(--muted) 25%,transparent); }
+  .section-progress-fill { display:block; height:100%; border-radius:5px; background:var(--accent-bright); transition:width .25s ease; }
+  .section-progress-value { min-width:29px; color:var(--accent-bright); font-size:10px; font-weight:700; font-variant-numeric:tabular-nums; }
+
   .count {
     display:inline-flex; align-items:center; padding:5px 10px; border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);
     border-radius:20px; color:var(--accent-bright); background:color-mix(in srgb,var(--accent) 9%,transparent);
@@ -218,7 +227,7 @@
 <body data-theme="night">
 <main>
   <header class="hero" id="hero">
-    <button class="settings-button" id="openSettings" type="button" aria-label="메인 이미지 설정" title="메인 이미지 설정">⚙</button>
+    <button class="settings-button" id="openSettings" type="button" aria-label="메인 이미지 설정" aria-disabled="true" title="아직 구현되지 않은 기능입니다">⚙</button>
     <div class="hero-copy">
       <div class="eyebrow">WHERE WINDS MEET</div>
       <h1>연운 퀘스트</h1>
@@ -366,9 +375,8 @@ async function initializeHeroImage() {
   const hasLocal = await loadLocalImage();
   if (!hasLocal) setHeroImage(localStorage.getItem(IMAGE_URL_KEY) || DEFAULT_IMAGE);
 }
-document.getElementById("openSettings").addEventListener("click", () => {
-  document.getElementById("settingsPanel").classList.toggle("open");
-  document.getElementById("imageUrl").value = localStorage.getItem(IMAGE_URL_KEY) || "";
+document.getElementById("openSettings").addEventListener("click", event => {
+  event.preventDefault();
 });
 document.getElementById("closeSettings").addEventListener("click", () => document.getElementById("settingsPanel").classList.remove("open"));
 document.getElementById("applyUrl").addEventListener("click", async () => {
@@ -425,11 +433,24 @@ function render() {
   data.forEach(section => {
     const card = document.createElement("section"); card.className = "section";
     const head = document.createElement("div"); head.className = "section-head";
+    const titleGroup = document.createElement("div"); titleGroup.className = "section-title-group";
     const heading = document.createElement("h2"); heading.textContent = section.title;
-    const count = document.createElement("span"); count.className = "count";
     const doneCount = section.tasks.filter(t => t.done).length;
+    const sectionPercent = section.tasks.length ? Math.round(doneCount / section.tasks.length * 100) : 0;
+    const sectionProgress = document.createElement("div"); sectionProgress.className = "section-progress";
+    sectionProgress.setAttribute("role", "img");
+    sectionProgress.setAttribute("aria-label", `${section.title} 진행률 ${sectionPercent}%`);
+    const progressTrack = document.createElement("span"); progressTrack.className = "section-progress-track";
+    const progressFill = document.createElement("span"); progressFill.className = "section-progress-fill";
+    progressFill.style.width = sectionPercent + "%";
+    progressTrack.append(progressFill);
+    const progressValue = document.createElement("span"); progressValue.className = "section-progress-value";
+    progressValue.textContent = sectionPercent + "%";
+    sectionProgress.append(progressTrack, progressValue);
+    titleGroup.append(heading, sectionProgress);
+    const count = document.createElement("span"); count.className = "count";
     count.textContent = `${doneCount} / ${section.tasks.length} 완료`;
-    head.append(heading,count); card.append(head);
+    head.append(titleGroup,count); card.append(head);
     const list = document.createElement("ul");
     if (!section.tasks.length) { const empty = document.createElement("li"); empty.className="empty"; empty.textContent="등록된 퀘스트가 없습니다."; list.append(empty); }
     section.tasks.forEach(task => {
