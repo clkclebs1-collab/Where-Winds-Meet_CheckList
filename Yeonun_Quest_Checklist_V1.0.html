@@ -434,6 +434,13 @@ function render() {
       const check = document.createElement("input"); check.type="checkbox"; check.className="check"; check.checked=task.done; check.setAttribute("aria-label",task.text+" 완료");
       check.addEventListener("change",()=>{task.done=check.checked;save();render();});
       const label = document.createElement("span"); label.className="task"; label.textContent=task.text;
+      const toggleTask = ()=>{
+        task.done=!task.done;
+        save();
+        render();
+      };
+      label.style.cursor="pointer";
+      label.addEventListener("click",e=>{e.stopPropagation();toggleTask();});
       const del = document.createElement("button"); del.className="delete"; del.type="button"; del.textContent="×"; del.title="퀘스트 삭제"; del.setAttribute("aria-label",task.text+" 삭제");
       del.addEventListener("click",()=>{section.tasks=section.tasks.filter(t=>t.id!==task.id);save();render();});
       li.append(handle,check,label,del); list.append(li);
@@ -453,8 +460,8 @@ function render() {
       li.addEventListener("pointerleave",cancelDragHold);
       li.addEventListener("pointercancel",cancelDragHold);
       li.addEventListener("click",e=>{
-        if(e.target.closest(".delete") || e.target.matches("input") || li.classList.contains("dragging")) return;
-        task.done=!task.done;save();render();
+        if(e.target.closest(".delete") || e.target.matches("input") || e.target.closest(".task") || li.classList.contains("dragging")) return;
+        toggleTask();
       });
       li.addEventListener("dragstart",e=>{
         if(!dragReady){e.preventDefault();return;}
