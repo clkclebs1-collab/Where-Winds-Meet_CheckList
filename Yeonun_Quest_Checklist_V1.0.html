@@ -255,9 +255,13 @@
   </div>
 </main>
 <script>
-const STORAGE_KEY = "yeonun-quest-checklist-v1";
+const APP_STATE_KEY = "yeonun-quest-app-state-v1";
+const LEGACY_STORAGE_KEYS = [
+  "yeonun-quest-checklist-v1",
+  "yeonun-quest-image-url-v1",
+  "yeonun-quest-reset-period-v1"
+];
 document.body.dataset.theme = "gold";
-const IMAGE_URL_KEY = "yeonun-quest-image-url-v1";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
 const IMAGE_STORE = "images";
@@ -272,10 +276,27 @@ function createDefaultData() {
     { id:"weekly", title:"주간퀘", tasks:DEFAULT_TASKS.weekly.map(text => ({id:makeId(),text,done:false})) }
   ];
 }
+let storedAppState = {};
+try {
+  const parsed = JSON.parse(localStorage.getItem(APP_STATE_KEY));
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) storedAppState = parsed;
+} catch {}
+
+function readLegacyStorage(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
 let data;
 try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  data = Array.isArray(saved) ? saved : createDefaultData();
+  const savedTasks = Array.isArray(storedAppState.tasks)
+    ? storedAppState.tasks
+    : readLegacyStorage("yeonun-quest-checklist-v1", null);
+  data = Array.isArray(savedTasks) ? savedTasks : createDefaultData();
   // Keep only the current two standard sections; discard legacy section records.
   const seenSections = new Set();
   data = data.filter(section => {
@@ -295,8 +316,33 @@ try {
       return true;
     });
   });
-} catch { data = initial; }
-const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+} catch {
+  data = createDefaultData();
+}
+
+const legacyResetPeriods = readLegacyStorage("yeonun-quest-reset-period-v1", {});
+const storedResetPeriods = storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
+  ? storedAppState.resetPeriods
+  : legacyResetPeriods;
+const legacyImageUrl = localStorage.getItem("yeonun-quest-image-url-v1") || "";
+const appState = {
+  tasks: data,
+  imageUrl: typeof storedAppState.imageUrl === "string" ? storedAppState.imageUrl : legacyImageUrl,
+  resetPeriods: storedResetPeriods && typeof storedResetPeriods === "object" ? storedResetPeriods : {}
+};
+
+// Migrate older separate keys into the single application-state key.
+try {
+  localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
+  LEGACY_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
+} catch (error) {
+  console.warn("통합 저장 데이터 이전 실패", error);
+}
+
+const save = () => {
+  appState.tasks = data;
+  localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
+};
 const root = document.getElementById("sections");
 let dragged = null;
 let localImageObjectUrl = null;
@@ -374,7 +420,7 @@ async function deleteSavedLocalImage() {
   }
 }
 async function initializeHeroImage() {
-  const savedUrl = localStorage.getItem(IMAGE_URL_KEY);
+  const savedUrl = appState.imageUrl;
   const hasLocal = await loadLocalImage();
   if (!hasLocal) {
     setHeroImage(savedUrl || DEFAULT_IMAGE);
@@ -397,7 +443,8 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
   try {
     await verifyImageUrl(url);
     await deleteSavedLocalImage();
-    localStorage.setItem(IMAGE_URL_KEY, url);
+    appState.imageUrl = url;
+    save();
     if (localImageObjectUrl) {
       URL.revokeObjectURL(localImageObjectUrl);
       localImageObjectUrl = null;
@@ -418,7 +465,8 @@ document.getElementById("imageFile").addEventListener("change", async event => {
   }
   try {
     await saveLocalImage(file);
-    localStorage.removeItem(IMAGE_URL_KEY);
+    appState.imageUrl = "";
+    save();
     if (localImageObjectUrl) URL.revokeObjectURL(localImageObjectUrl);
     localImageObjectUrl = URL.createObjectURL(file);
     setHeroImage(localImageObjectUrl);
@@ -432,7 +480,8 @@ document.getElementById("imageFile").addEventListener("change", async event => {
 document.getElementById("resetImage").addEventListener("click", async () => {
   try {
     await deleteSavedLocalImage();
-    localStorage.removeItem(IMAGE_URL_KEY);
+    appState.imageUrl = "";
+    save();
     if (localImageObjectUrl) {
       URL.revokeObjectURL(localImageObjectUrl);
       localImageObjectUrl = null;
@@ -540,7 +589,6 @@ function render() {
   document.querySelector("#progress").innerHTML=`전체 진행 현황 <strong>${completed} / ${total}</strong> 완료`;
 }
 
-const RESET_STATE_KEY = "yeonun-quest-reset-period-v1";
 function formatLocalDate(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -559,10 +607,7 @@ function getResetPeriodKey(sectionId, now = new Date()) {
   return formatLocalDate(boundary);
 }
 function checkScheduledResets(updateView = true) {
-  let resetState = {};
-  try {
-    resetState = JSON.parse(localStorage.getItem(RESET_STATE_KEY)) || {};
-  } catch {}
+  const resetState = appState.resetPeriods || {};
   const now = new Date();
   let changed = false;
   for (const sectionId of ["daily", "weekly"]) {
@@ -576,7 +621,8 @@ function checkScheduledResets(updateView = true) {
     }
     resetState[sectionId] = currentPeriod;
   }
-  localStorage.setItem(RESET_STATE_KEY, JSON.stringify(resetState));
+  appState.resetPeriods = resetState;
+  save();
   if (changed) {
     save();
     if (updateView) render();
