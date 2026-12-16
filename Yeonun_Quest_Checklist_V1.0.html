@@ -256,11 +256,11 @@
 </main>
 <script>
 const APP_STATE_KEY = "yeonun-quest-app-state-v1";
-const LEGACY_STORAGE_KEYS = [
-  "yeonun-quest-checklist-v1",
-  "yeonun-quest-image-url-v1",
-  "yeonun-quest-reset-period-v1"
-];
+const LEGACY_STORAGE_KEYS = {
+  tasks: "yeonun-quest-checklist-v1",
+  imageUrl: "yeonun-quest-image-url-v1",
+  resetPeriods: "yeonun-quest-reset-period-v1"
+};
 document.body.dataset.theme = "gold";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
@@ -276,13 +276,15 @@ function createDefaultData() {
     { id:"weekly", title:"주간퀘", tasks:DEFAULT_TASKS.weekly.map(text => ({id:makeId(),text,done:false})) }
   ];
 }
+
 let storedAppState = {};
 try {
   const parsed = JSON.parse(localStorage.getItem(APP_STATE_KEY));
   if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) storedAppState = parsed;
-} catch {}
-
-function readLegacyStorage(key, fallback) {
+} catch (error) {
+  console.warn("통합 저장 데이터 읽기 실패", error);
+}
+function readLegacyJson(key, fallback) {
   try {
     const value = localStorage.getItem(key);
     return value === null ? fallback : JSON.parse(value);
@@ -295,8 +297,9 @@ let data;
 try {
   const savedTasks = Array.isArray(storedAppState.tasks)
     ? storedAppState.tasks
-    : readLegacyStorage("yeonun-quest-checklist-v1", null);
+    : readLegacyJson(LEGACY_STORAGE_KEYS.tasks, null);
   data = Array.isArray(savedTasks) ? savedTasks : createDefaultData();
+
   // Keep only the current two standard sections; discard legacy section records.
   const seenSections = new Set();
   data = data.filter(section => {
@@ -304,8 +307,10 @@ try {
     seenSections.add(section.id);
     return true;
   });
+
   // Restore a standard section if it is missing from an older save.
-  for (const base of createDefaultData()) if (!data.some(s => s.id === base.id)) data.push(base);
+  for (const base of createDefaultData()) if (!data.some(section => section.id === base.id)) data.push(base);
+
   // Remove duplicate task labels within each category.
   data.forEach(section => {
     const seenTasks = new Set();
@@ -320,29 +325,51 @@ try {
   data = createDefaultData();
 }
 
-const legacyResetPeriods = readLegacyStorage("yeonun-quest-reset-period-v1", {});
+let legacyImageUrl = "";
+try {
+  legacyImageUrl = localStorage.getItem(LEGACY_STORAGE_KEYS.imageUrl) || "";
+} catch {}
+const legacyResetPeriods = readLegacyJson(LEGACY_STORAGE_KEYS.resetPeriods, {});
 const storedResetPeriods = storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
   ? storedAppState.resetPeriods
   : legacyResetPeriods;
-const legacyImageUrl = localStorage.getItem("yeonun-quest-image-url-v1") || "";
 const appState = {
   tasks: data,
   imageUrl: typeof storedAppState.imageUrl === "string" ? storedAppState.imageUrl : legacyImageUrl,
   resetPeriods: storedResetPeriods && typeof storedResetPeriods === "object" ? storedResetPeriods : {}
 };
 
-// Migrate older separate keys into the single application-state key.
-try {
-  localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
-  LEGACY_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
-} catch (error) {
-  console.warn("통합 저장 데이터 이전 실패", error);
-}
-
-const save = () => {
+function save() {
   appState.tasks = data;
   localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
-};
+}
+
+// Save the merged state first. Only after that succeeds, attempt to remove
+// every former key independently so one failed removal cannot block the others.
+function migrateLegacyStorage() {
+  try {
+    save();
+  } catch (error) {
+    console.error("통합 저장 데이터 기록 실패. 기존 저장 키를 유지합니다.", error);
+    return;
+  }
+
+  const remainingKeys = [];
+  for (const key of Object.values(LEGACY_STORAGE_KEYS)) {
+    try {
+      localStorage.removeItem(key);
+      if (localStorage.getItem(key) !== null) remainingKeys.push(key);
+    } catch (error) {
+      remainingKeys.push(key);
+      console.warn(`기존 저장 키 삭제 실패: ${key}`, error);
+    }
+  }
+
+  if (remainingKeys.length) {
+    console.error("일부 기존 저장 키가 남아 있습니다.", remainingKeys);
+  }
+}
+migrateLegacyStorage();
 const root = document.getElementById("sections");
 let dragged = null;
 let localImageObjectUrl = null;
