@@ -477,7 +477,7 @@ function render() {
     });
     card.append(list); root.append(card);
   });
-  document.querySelector("#progress").innerHTML=`진행 현황 <strong>${completed} / ${total}</strong> 완료`;
+  document.querySelector("#progress").innerHTML=`전체 진행 현황 <strong>${completed} / ${total}</strong> 완료`;
 }
 const addForm=document.getElementById("addForm");
 document.getElementById("toggleAdd").addEventListener("click",()=>{
