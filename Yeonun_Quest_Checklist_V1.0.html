@@ -428,17 +428,43 @@ function render() {
     if (!section.tasks.length) { const empty = document.createElement("li"); empty.className="empty"; empty.textContent="등록된 퀘스트가 없습니다."; list.append(empty); }
     section.tasks.forEach(task => {
       total++; if (task.done) completed++;
-      const li = document.createElement("li"); li.dataset.id = task.id; li.draggable = true;
+      const li = document.createElement("li"); li.dataset.id = task.id; li.draggable = false;
       if (task.done) li.classList.add("done");
-      const handle = document.createElement("span"); handle.className="handle"; handle.textContent="⠿"; handle.title="드래그해서 순서 변경";
+      const handle = document.createElement("span"); handle.className="handle"; handle.textContent="⠿"; handle.title="길게 눌러 드래그해서 순서 변경";
       const check = document.createElement("input"); check.type="checkbox"; check.className="check"; check.checked=task.done; check.setAttribute("aria-label",task.text+" 완료");
       check.addEventListener("change",()=>{task.done=check.checked;save();render();});
       const label = document.createElement("span"); label.className="task"; label.textContent=task.text;
       const del = document.createElement("button"); del.className="delete"; del.type="button"; del.textContent="×"; del.title="퀘스트 삭제"; del.setAttribute("aria-label",task.text+" 삭제");
       del.addEventListener("click",()=>{section.tasks=section.tasks.filter(t=>t.id!==task.id);save();render();});
       li.append(handle,check,label,del); list.append(li);
-      li.addEventListener("dragstart",e=>{dragged={sectionId:section.id,taskId:task.id};e.dataTransfer.effectAllowed="move";li.classList.add("dragging");});
-      li.addEventListener("dragend",()=>{dragged=null;li.classList.remove("dragging");list.querySelectorAll("li").forEach(el=>el.classList.remove("over"));});
+      let dragHoldTimer = null;
+      let dragReady = false;
+      li.addEventListener("pointerdown",e=>{
+        if(e.button !== 0 || e.target.closest(".delete") || e.target.matches("input")) return;
+        dragReady = false;
+        dragHoldTimer = setTimeout(()=>{dragReady=true;li.draggable=true;},350);
+      });
+      const cancelDragHold = ()=>{
+        if(dragHoldTimer) clearTimeout(dragHoldTimer);
+        dragHoldTimer=null;
+        if(!dragReady) li.draggable=false;
+      };
+      li.addEventListener("pointerup",cancelDragHold);
+      li.addEventListener("pointerleave",cancelDragHold);
+      li.addEventListener("pointercancel",cancelDragHold);
+      li.addEventListener("click",e=>{
+        if(e.target.closest(".delete") || e.target.matches("input") || li.classList.contains("dragging")) return;
+        task.done=!task.done;save();render();
+      });
+      li.addEventListener("dragstart",e=>{
+        if(!dragReady){e.preventDefault();return;}
+        dragged={sectionId:section.id,taskId:task.id};
+        e.dataTransfer.effectAllowed="move";li.classList.add("dragging");
+      });
+      li.addEventListener("dragend",()=>{
+        dragged=null;dragReady=false;li.draggable=false;li.classList.remove("dragging");
+        list.querySelectorAll("li").forEach(el=>el.classList.remove("over"));
+      });
       li.addEventListener("dragover",e=>{if(!dragged||dragged.sectionId!==section.id||dragged.taskId===task.id)return;e.preventDefault();li.classList.add("over");});
       li.addEventListener("dragleave",()=>li.classList.remove("over"));
       li.addEventListener("drop",e=>{
