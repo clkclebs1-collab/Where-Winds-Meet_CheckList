@@ -158,8 +158,9 @@
   }
   li:first-child { border-top:0; }
   li:not(.empty):hover { background:color-mix(in srgb,var(--accent) 5%,transparent); }
-  li.dragging { opacity:.35; }
-  li.over { border-top:2px solid var(--accent); }
+  li.drag-ready { background:color-mix(in srgb,var(--accent) 10%,transparent); outline:1px dashed var(--accent); outline-offset:-2px; }
+  li.dragging { opacity:.45; background:color-mix(in srgb,var(--accent) 16%,transparent); outline:2px solid var(--accent); border-radius:7px; }
+  li.over { border-top:3px solid var(--accent); background:color-mix(in srgb,var(--accent) 8%,transparent); }
   .check { width:17px; height:17px; flex:0 0 auto; margin:0; accent-color:var(--accent); cursor:pointer; }
   .task { flex:1; min-width:0; overflow-wrap:anywhere; color:var(--ink); font-size:13px; font-weight:500; letter-spacing:.005em; }
   li.done .task { color:var(--done); text-decoration:line-through; text-decoration-thickness:1px; }
@@ -445,30 +446,38 @@ function render() {
       li.append(handle,check,label,del); list.append(li);
       let dragHoldTimer = null;
       let dragReady = false;
+      let suppressClick = false;
       li.addEventListener("pointerdown",e=>{
-        if(e.button !== 0 || e.target.closest(".delete") || e.target.matches("input")) return;
+        if(e.button !== 0 || e.target.closest(".delete") || e.target.closest(".check")) return;
         dragReady = false;
-        dragHoldTimer = setTimeout(()=>{dragReady=true;li.draggable=true;},350);
+        dragHoldTimer = setTimeout(()=>{
+          dragReady = true;
+          li.draggable = true;
+          li.classList.add("drag-ready");
+        },200);
       });
       const cancelDragHold = ()=>{
         if(dragHoldTimer) clearTimeout(dragHoldTimer);
         dragHoldTimer=null;
-        if(!dragReady) li.draggable=false;
       };
       li.addEventListener("pointerup",cancelDragHold);
-      li.addEventListener("pointerleave",cancelDragHold);
       li.addEventListener("pointercancel",cancelDragHold);
       li.addEventListener("click",e=>{
         if(e.target.closest(".delete") || e.target.closest(".check") || li.classList.contains("dragging")) return;
+        if(suppressClick){suppressClick=false;e.preventDefault();return;}
         toggleTask();
       });
       li.addEventListener("dragstart",e=>{
         if(!dragReady){e.preventDefault();return;}
+        suppressClick = true;
         dragged={sectionId:section.id,taskId:task.id};
-        e.dataTransfer.effectAllowed="move";li.classList.add("dragging");
+        e.dataTransfer.effectAllowed="move";
+        li.classList.remove("drag-ready");
+        li.classList.add("dragging");
       });
       li.addEventListener("dragend",()=>{
-        dragged=null;dragReady=false;li.draggable=false;li.classList.remove("dragging");
+        dragged=null;dragReady=false;li.draggable=false;
+        li.classList.remove("drag-ready","dragging");
         list.querySelectorAll("li").forEach(el=>el.classList.remove("over"));
       });
       li.addEventListener("dragover",e=>{if(!dragged||dragged.sectionId!==section.id||dragged.taskId===task.id)return;e.preventDefault();li.classList.add("over");});
