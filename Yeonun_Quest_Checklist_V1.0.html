@@ -5,25 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>연운 퀘스트 체크리스트</title>
 <style>
-  :root, body[data-theme="night"] {
-    color-scheme:dark;
-    --page:#101512; --surface:#1a211c; --surface-raised:#222a23; --surface-soft:#293128;
-    --line:#41483a; --line-soft:#ffffff12; --ink:#eee9dc; --muted:#aaa493;
-    --accent:#c6a568; --accent-bright:#e0c58e; --accent-ink:#211f18; --done:#85887d;
-    --page-glow:#344034; --card-shadow:0 18px 48px #0005; --control:#151c17;
-    --hero-shade:linear-gradient(90deg,#101512e8 0%,#1015129c 48%,#10151220 100%),linear-gradient(0deg,#101512b8,transparent 72%);
-    --card-sheen:linear-gradient(145deg,#ffffff08,transparent 48%);
-  }
-  body[data-theme="ink"] {
-    color-scheme:light;
-    --page:#d9d4c8; --surface:#f0ece2; --surface-raised:#e9e3d6; --surface-soft:#ded7c7;
-    --line:#b9b09e; --line-soft:#514a391b; --ink:#302e27; --muted:#777263;
-    --accent:#88734e; --accent-bright:#a18a60; --accent-ink:#fffaf0; --done:#969083;
-    --page-glow:#f7f2e7; --card-shadow:0 16px 38px #4d45331b; --control:#f8f5ed;
-    --hero-shade:linear-gradient(90deg,#211f19dc 0%,#211f197e 48%,#211f1910 100%),linear-gradient(0deg,#211f198e,transparent 72%);
-    --card-sheen:linear-gradient(145deg,#ffffffa8,transparent 52%);
-  }
-  body[data-theme="gold"] {
+  :root {
     color-scheme:dark;
     --page:#17110d; --surface:#261c14; --surface-raised:#302216; --surface-soft:#3a2a1b;
     --line:#614a31; --line-soft:#f5dfbd18; --ink:#f2e5ce; --muted:#b6a184;
@@ -159,9 +141,9 @@
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
   .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
   .section-progress { display:flex; align-items:center; gap:7px; }
-  .section-progress-track { width:68px; height:4px; overflow:hidden; border-radius:5px; background:color-mix(in srgb,var(--muted) 25%,transparent); }
-  .section-progress-fill { display:block; height:100%; border-radius:5px; background:var(--accent-bright); transition:width .25s ease; }
-  .section-progress-value { min-width:29px; color:var(--accent-bright); font-size:10px; font-weight:700; font-variant-numeric:tabular-nums; }
+   .section-progress-track { display:block; width:76px; height:5px; flex:0 0 76px; overflow:hidden; border-radius:5px; background:#ffffff35; box-shadow:inset 0 0 0 1px #ffffff12; }
+   .section-progress-fill { display:block; height:100%; min-width:0; border-radius:5px; background:var(--accent-bright); box-shadow:0 0 6px #f0d18b80; transition:width .25s ease; }
+   .section-progress-value { min-width:30px; color:var(--accent-bright); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
 
   .count {
     display:inline-flex; align-items:center; padding:5px 10px; border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);
@@ -224,7 +206,7 @@
   }
 </style>
 </head>
-<body data-theme="night">
+<body data-theme="gold">
 <main>
   <header class="hero" id="hero">
     <button class="settings-button" id="openSettings" type="button" aria-label="메인 이미지 설정" aria-disabled="true" title="아직 구현되지 않은 기능입니다">⚙</button>
@@ -252,11 +234,6 @@
   <div class="toolbar">
     <div class="progress" id="progress">완료 <strong>0 / 8</strong></div>
     <div class="toolbar-actions">
-      <select class="theme-select" id="themeSelect" aria-label="화면 테마 선택" title="화면 테마 선택">
-        <option value="night">강호의 밤</option>
-        <option value="ink">동양 수묵화</option>
-        <option value="gold">황금빛 강호</option>
-      </select>
       <button class="add-main" id="toggleAdd" type="button">＋ 퀘스트 추가</button>
     </div>
   </div>
@@ -274,35 +251,31 @@
 
   <div class="footer">
     <span>체크 상태와 순서는 브라우저에 자동 저장됩니다.</span>
-    <button class="reset" id="reset" type="button">체크 초기화</button>
+    <button class="reset" id="reset" type="button">기본값으로 돌아가기</button>
   </div>
 </main>
 <script>
 const STORAGE_KEY = "yeonun-quest-checklist-v1";
-const THEME_KEY = "yeonun-quest-theme-v1";
-const themeSelect = document.getElementById("themeSelect");
-function applyTheme(theme) {
-  const allowed = ["night", "ink", "gold"];
-  const selected = allowed.includes(theme) ? theme : "night";
-  document.body.dataset.theme = selected;
-  themeSelect.value = selected;
-  localStorage.setItem(THEME_KEY, selected);
-}
-applyTheme(localStorage.getItem(THEME_KEY) || "night");
-themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+document.body.dataset.theme = "gold";
 const IMAGE_URL_KEY = "yeonun-quest-image-url-v1";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
 const IMAGE_STORE = "images";
 const makeId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
-const initial = [
-  { id:"daily", title:"일일퀘", tasks:["문파 퀘스트","기사 쓰기","체포 퀘스트","거위 치료","취독산 공장"].map(text => ({id:makeId(),text,done:false})) },
-  { id:"weekly", title:"주간퀘", tasks:["배타기 (4번)","월요일 시즌상점 확인","옥어패 200,00개　➜　음의선율","고양이 소원"].map(text => ({id:makeId(),text,done:false})) }
-];
+const DEFAULT_TASKS = {
+  daily: ["문파 퀘스트","기사 쓰기","체포 퀘스트","거위 치료","취독산 공장"],
+  weekly: ["배타기 (4번)","월요일 시즌상점 확인","옥어패 200,00개　➜　음의선율","고양이 소원"]
+};
+function createDefaultData() {
+  return [
+    { id:"daily", title:"일일퀘", tasks:DEFAULT_TASKS.daily.map(text => ({id:makeId(),text,done:false})) },
+    { id:"weekly", title:"주간퀘", tasks:DEFAULT_TASKS.weekly.map(text => ({id:makeId(),text,done:false})) }
+  ];
+}
 let data;
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  data = Array.isArray(saved) ? saved : initial;
+  data = Array.isArray(saved) ? saved : createDefaultData();
   // Keep only the current two standard sections; discard legacy section records.
   const seenSections = new Set();
   data = data.filter(section => {
@@ -311,7 +284,7 @@ try {
     return true;
   });
   // Restore a standard section if it is missing from an older save.
-  for (const base of initial) if (!data.some(s => s.id === base.id)) data.push(base);
+  for (const base of createDefaultData()) if (!data.some(s => s.id === base.id)) data.push(base);
   // Remove duplicate task labels within each category.
   data.forEach(section => {
     const seenTasks = new Set();
@@ -494,8 +467,10 @@ addForm.addEventListener("submit",e=>{
   section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";input.focus();
 });
 document.getElementById("reset").addEventListener("click",()=>{
-  if(!confirm("모든 체크를 해제할까요? 퀘스트와 순서는 유지됩니다."))return;
-  data.forEach(s=>s.tasks.forEach(t=>t.done=false));save();render();
+  if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 모두 최초 기본값으로 되돌릴까요?"))return;
+  data = createDefaultData();
+  save();
+  render();
 });
 render();
 </script>
