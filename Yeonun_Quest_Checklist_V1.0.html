@@ -256,11 +256,6 @@
 </main>
 <script>
 const APP_STATE_KEY = "yeonun-quest-app-state-v1";
-const OLD_STORAGE_KEYS = [
-  "yeonun-quest-checklist-v1",
-  "yeonun-quest-image-url-v1",
-  "yeonun-quest-reset-period-v1"
-];
 document.body.dataset.theme = "gold";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
@@ -328,26 +323,8 @@ function save() {
   localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
 }
 
-// Development cleanup: discard the old app-specific keys without importing them.
-function removeOldStorageKeys() {
-  const failedKeys = [];
-  for (const key of OLD_STORAGE_KEYS) {
-    try {
-      localStorage.removeItem(key);
-      if (localStorage.getItem(key) !== null) failedKeys.push(key);
-    } catch (error) {
-      failedKeys.push(key);
-      console.warn(`기존 저장 키 삭제 실패: ${key}`, error);
-    }
-  }
-  if (failedKeys.length) {
-    console.error("삭제되지 않은 기존 저장 키가 있습니다.", failedKeys);
-  }
-}
-
-// Keep the current unified state, then remove every formerly used app key.
+// Save the current application state under the single unified key.
 save();
-removeOldStorageKeys();
 const root = document.getElementById("sections");
 let dragged = null;
 let localImageObjectUrl = null;
