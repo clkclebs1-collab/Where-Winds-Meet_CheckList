@@ -455,7 +455,7 @@ function render() {
           dragReady = true;
           li.draggable = true;
           li.classList.add("drag-ready");
-        },50);
+        },25);
       });
       const cancelDragHold = ()=>{
         if(dragHoldTimer) clearTimeout(dragHoldTimer);
