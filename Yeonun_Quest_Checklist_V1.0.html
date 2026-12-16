@@ -62,6 +62,8 @@
   .settings-title { margin:0 0 13px; font-size:14px; font-weight:700; letter-spacing:.03em; }
   .settings-row { display:flex; gap:9px; align-items:center; }
   .settings-row input { flex:1; }
+  .settings-url-row { margin-top:11px; }
+  .settings-url-row[hidden] { display:none; }
   .settings-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:11px; }
   .settings-actions button,.file-label {
     border:1px solid var(--line); border-radius:8px; padding:9px 13px;
@@ -212,16 +214,17 @@
 
   <section class="settings-panel" id="settingsPanel" aria-label="배경 이미지 설정">
     <h2 class="settings-title">배경 이미지 설정</h2>
-    <div class="settings-row">
-      <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="배경 이미지 URL 주소 입력">
-      <button class="add-submit" id="applyUrl" type="button">URL 적용</button>
-    </div>
     <div class="settings-actions">
-      <label class="file-label">PC 이미지 파일 선택<input id="imageFile" type="file" accept="image/*"></label>
+      <label class="file-label">PC에서 이미지 선택<input id="imageFile" type="file" accept="image/*"></label>
+      <button id="openUrlInput" type="button">웹에서 이미지 주소 불러오기</button>
       <button id="resetImage" type="button">기본 이미지로 복원</button>
       <button id="closeSettings" type="button">닫기</button>
     </div>
-    <p class="settings-note">PC 파일은 현재 브라우저에 저장됩니다. URL 이미지는 인터넷 연결이 필요합니다.</p>
+    <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
+      <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
+      <button class="add-submit" id="applyUrl" type="button">확인</button>
+    </div>
+    <p class="settings-note">PC 파일은 현재 브라우저에 저장됩니다. 웹 이미지는 인터넷 연결이 필요합니다.</p>
   </section>
 
   <div class="toolbar">
@@ -375,7 +378,7 @@ function setSettingsOpen(open) {
   const button = document.getElementById("openSettings");
   panel.classList.toggle("open", open);
   button.setAttribute("aria-expanded", String(open));
-  if (open) document.getElementById("imageUrl").focus();
+  if (!open) document.getElementById("imageUrlRow").hidden = true;
 }
 function verifyImageUrl(url) {
   return new Promise((resolve, reject) => {
@@ -411,6 +414,15 @@ document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
 });
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
+document.getElementById("openUrlInput").addEventListener("click", () => {
+  const row = document.getElementById("imageUrlRow");
+  row.hidden = !row.hidden;
+  if (!row.hidden) {
+    const input = document.getElementById("imageUrl");
+    input.value = appState.imageUrl || "";
+    input.focus();
+  }
+});
 document.getElementById("imageUrl").addEventListener("keydown", event => {
   if (event.key === "Enter") document.getElementById("applyUrl").click();
 });
