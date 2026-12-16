@@ -5,26 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>연운 퀘스트 체크리스트</title>
 <style>
-  :root {
+  :root, body[data-theme="night"] {
     color-scheme: dark;
-    --bg:#10151b; --panel:#1b232d; --panel2:#222d39; --line:#34414f;
-    --text:#f1f4f7; --muted:#aab5c1; --accent:#d6b477; --accent-dark:#9e7c43;
-    --done:#8b98a6;
+    --bg:#101512; --panel:#1b211d; --panel2:#252d26; --line:#45483b;
+    --text:#eee9dc; --muted:#aaa493; --accent:#c6a568; --accent-dark:#8f7548;
+    --done:#898b80; --page-bg:radial-gradient(ellipse at 50% 0%,#303a31 0%,#101512 62%);
+    --hero-overlay:linear-gradient(0deg,#101512f2 0%,#10151278 48%,#10151218 100%);
+    --card-bg:linear-gradient(155deg,#292d25ed,#191f1bed);
+    --control-bg:#171d18; --control-line:#5b5948; --soft-button:#292f27;
+    --gold-button:linear-gradient(135deg,#dfc48d,#b18b4e); --gold-text:#25251e;
+    --row-line:#ffffff12; --handle:#9b9b88; --delete:#aaa18e;
+  }
+  body[data-theme="ink"] {
+    color-scheme:light;
+    --bg:#d8d3c7; --panel:#eee9dd; --panel2:#e4dece; --line:#b9b09e;
+    --text:#302e27; --muted:#777263; --accent:#88734e; --accent-dark:#66583d;
+    --done:#969083; --page-bg:radial-gradient(ellipse at 50% 0%,#f1ecdf 0%,#c9c2b2 72%);
+    --hero-overlay:linear-gradient(0deg,#292820d9 0%,#29282065 48%,#29282008 100%);
+    --card-bg:linear-gradient(155deg,#f2eee3f2,#e4decef2);
+    --control-bg:#f8f5ed; --control-line:#b9b09e; --soft-button:#e5dfd1;
+    --gold-button:linear-gradient(135deg,#a18a60,#796747); --gold-text:#fffaf0;
+    --row-line:#514a391c; --handle:#827a68; --delete:#777263;
+  }
+  body[data-theme="gold"] {
+    color-scheme:dark;
+    --bg:#17110d; --panel:#261c14; --panel2:#332519; --line:#665039;
+    --text:#f2e5ce; --muted:#b6a184; --accent:#dfb65f; --accent-dark:#a77b32;
+    --done:#9a8a72; --page-bg:radial-gradient(ellipse at 50% 0%,#49321d 0%,#17110d 65%);
+    --hero-overlay:linear-gradient(0deg,#17110df5 0%,#17110d82 48%,#17110d16 100%);
+    --card-bg:linear-gradient(155deg,#382719ed,#241910ed);
+    --control-bg:#1d150f; --control-line:#705638; --soft-button:#382719;
+    --gold-button:linear-gradient(135deg,#f0d18b,#c08a38); --gold-text:#2c1c0d;
+    --row-line:#f5dfbd16; --handle:#b39a73; --delete:#c0a27a;
   }
   * { box-sizing:border-box; }
   body {
     margin:0; min-height:100vh; padding:30px 18px 42px;
-    background:radial-gradient(ellipse at 50% 0%, #283544 0%, var(--bg) 58%);
+    background:var(--page-bg);
     color:var(--text); font:15px/1.55 system-ui,-apple-system,"Malgun Gothic",sans-serif;
   }
   main { width:min(100%, 980px); margin:0 auto; }
   .hero {
     position:relative; min-height:230px; display:flex; align-items:flex-end;
-    overflow:hidden; border:1px solid #46515d; border-radius:18px;
+    overflow:hidden; border:1px solid var(--line); border-radius:18px;
     background:#26313c url("https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg") center 43%/cover no-repeat;
     box-shadow:0 16px 38px #0006;
   }
-  .hero::before { content:""; position:absolute; inset:0; background:linear-gradient(0deg,#10151bf2 0%,#10151b70 48%,#10151b10 100%); }
+  .hero::before { content:""; position:absolute; inset:0; background:var(--hero-overlay); }
   .hero-copy { position:relative; padding:25px 28px; }
   .settings-button {
     position:absolute; top:14px; right:14px; z-index:2; width:39px; height:39px;
@@ -42,24 +69,26 @@
   .settings-row input { flex:1; }
   .settings-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
   .settings-actions button {
-    border:1px solid #465463; border-radius:8px; padding:8px 12px;
-    background:#273442; color:var(--text);
+    border:1px solid var(--control-line); border-radius:8px; padding:8px 12px;
+    background:var(--soft-button); color:var(--text);
   }
   .settings-actions button.primary { background:#d6b477; border-color:#d6b477; color:#20252b; font-weight:700; }
-  .file-label { display:inline-flex; align-items:center; gap:7px; border:1px solid #465463; border-radius:8px; padding:8px 12px; background:#273442; cursor:pointer; }
+  .file-label { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--control-line); border-radius:8px; padding:8px 12px; background:var(--soft-button); cursor:pointer; }
   .file-label input { display:none; }
   .settings-note { margin:9px 0 0; color:var(--muted); font-size:12px; }
-  .eyebrow { color:#e5c58e; font-size:11px; letter-spacing:.2em; font-weight:700; }
+   .eyebrow { color:var(--accent); font-size:11px; letter-spacing:.2em; font-weight:700; }
   h1 { margin:4px 0 2px; font-size:clamp(27px,5vw,38px); letter-spacing:-.04em; }
-  .subtitle { margin:0; color:#d0d6dd; font-size:13px; }
+   .subtitle { margin:0; color:#e1ddd3; font-size:13px; }
   .toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:22px 2px 14px; }
+  .toolbar-actions { display:flex; align-items:center; gap:9px; }
+  .theme-select { width:auto; min-width:132px; padding:9px 30px 9px 11px; background:var(--control-bg); border-color:var(--line); color:var(--text); }
   .progress { color:var(--muted); font-size:13px; }
   .progress strong { color:var(--accent); font-variant-numeric:tabular-nums; }
   button, input, select { font:inherit; }
   button { cursor:pointer; }
   .add-main {
-    border:1px solid #e5c58e; border-radius:10px; padding:10px 17px;
-    background:linear-gradient(135deg,#e5c58e,#bd985c); color:#1d2228; font-weight:750;
+    border:1px solid var(--accent); border-radius:10px; padding:10px 17px;
+    background:var(--gold-button); color:var(--gold-text); font-weight:750;
     box-shadow:0 4px 14px #0003;
   }
   .add-main:hover { filter:brightness(1.07); }
@@ -71,38 +100,40 @@
   .add-panel.open { display:grid; }
   input[type=text], select {
     width:100%; min-width:0; padding:10px 11px; color:var(--text);
-    background:#111820; border:1px solid #465463; border-radius:8px; outline:none;
+    background:var(--control-bg); border:1px solid var(--control-line); border-radius:8px; outline:none;
   }
   input[type=text]:focus, select:focus { border-color:var(--accent); }
-  .add-submit { border:0; border-radius:8px; padding:0 17px; background:#d6b477; color:#20252b; font-weight:700; }
+  .add-submit { border:0; border-radius:8px; padding:0 17px; background:var(--gold-button); color:var(--gold-text); font-weight:700; }
   .columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
   .section {
     min-width:0; padding:18px 19px 16px; border:1px solid var(--line);
-    border-radius:14px; background:linear-gradient(155deg,#202a35,#18212a);
+    border-radius:14px; background:var(--card-bg);
     box-shadow:0 8px 22px #0002;
   }
   .section-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
   h2 { margin:0; font-size:19px; letter-spacing:-.03em; }
-  .count { padding:3px 8px; border-radius:20px; color:#e3c58f; background:#d6b4771a; font-size:12px; white-space:nowrap; }
+  .count { padding:3px 8px; border-radius:20px; color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent); font-size:12px; white-space:nowrap; }
   ul { list-style:none; margin:0; padding:0; }
   li {
     display:flex; align-items:center; gap:11px; min-height:49px;
-    border-top:1px solid #ffffff0d; padding:8px 2px;
+    border-top:1px solid var(--row-line); padding:8px 2px;
   }
   li:first-child { border-top:0; }
   li.dragging { opacity:.35; }
   li.over { border-top:2px solid var(--accent); }
-  .check { width:18px; height:18px; flex:0 0 auto; accent-color:#d6b477; cursor:pointer; }
+  .check { width:18px; height:18px; flex:0 0 auto; accent-color:var(--accent); cursor:pointer; }
   .task { flex:1; min-width:0; overflow-wrap:anywhere; font-size:14px; }
   li.done .task { color:var(--done); text-decoration:line-through; }
-  .handle { color:#8190a0; cursor:grab; user-select:none; padding:5px 3px; font-size:17px; touch-action:none; }
-  .delete { border:0; background:transparent; color:#83909d; font-size:19px; padding:2px 6px; border-radius:6px; }
+  .handle { color:var(--handle); cursor:grab; user-select:none; padding:5px 3px; font-size:17px; touch-action:none; }
+  .delete { border:0; background:transparent; color:var(--delete); font-size:19px; padding:2px 6px; border-radius:6px; }
   .delete:hover { color:#ff9b91; background:#ff9b9112; }
-  .empty { padding:20px 4px; color:#8793a0; text-align:center; font-size:13px; }
+  .empty { padding:20px 4px; color:var(--muted); text-align:center; font-size:13px; }
   .footer { display:flex; justify-content:space-between; gap:12px; margin:17px 3px 0; color:#8793a0; font-size:12px; }
-  .reset { border:1px solid #46515d; border-radius:7px; padding:6px 10px; background:#202a35; color:#c3cbd3; }
-  .reset:hover { border-color:#d6b477; color:#f1d6a7; }
+  .reset { border:1px solid #46515d; border-radius:7px; padding:6px 10px; background:var(--soft-button); color:var(--text); }
+  .reset:hover { border-color:var(--accent); color:var(--accent); }
   @media (max-width:700px) {
+    .toolbar-actions { gap:6px; }
+    .theme-select { min-width:112px; font-size:13px; }
     body { padding:16px 12px 30px; }
     .hero { min-height:190px; background-position:center; }
     .hero-copy { padding:20px; }
@@ -119,7 +150,7 @@
   }
 </style>
 </head>
-<body>
+<body data-theme="night">
 <main>
   <header class="hero" id="hero">
     <button class="settings-button" id="openSettings" type="button" aria-label="메인 이미지 설정" title="메인 이미지 설정">⚙</button>
@@ -146,7 +177,14 @@
 
   <div class="toolbar">
     <div class="progress" id="progress">완료 <strong>0 / 8</strong></div>
-    <button class="add-main" id="toggleAdd" type="button">＋ 퀘스트 추가</button>
+    <div class="toolbar-actions">
+      <select class="theme-select" id="themeSelect" aria-label="화면 테마 선택" title="화면 테마 선택">
+        <option value="night">강호의 밤</option>
+        <option value="ink">동양 수묵화</option>
+        <option value="gold">황금빛 강호</option>
+      </select>
+      <button class="add-main" id="toggleAdd" type="button">＋ 퀘스트 추가</button>
+    </div>
   </div>
 
   <form class="add-panel" id="addForm">
@@ -167,6 +205,17 @@
 </main>
 <script>
 const STORAGE_KEY = "yeonun-quest-checklist-v1";
+const THEME_KEY = "yeonun-quest-theme-v1";
+const themeSelect = document.getElementById("themeSelect");
+function applyTheme(theme) {
+  const allowed = ["night", "ink", "gold"];
+  const selected = allowed.includes(theme) ? theme : "night";
+  document.body.dataset.theme = selected;
+  themeSelect.value = selected;
+  localStorage.setItem(THEME_KEY, selected);
+}
+applyTheme(localStorage.getItem(THEME_KEY) || "night");
+themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
 const IMAGE_URL_KEY = "yeonun-quest-image-url-v1";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
