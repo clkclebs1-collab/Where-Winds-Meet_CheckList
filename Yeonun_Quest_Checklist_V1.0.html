@@ -7,10 +7,10 @@
 <style>
   :root {
     color-scheme:dark;
-    --page:#17110d; --surface:#261c14; --surface-raised:#302216; --surface-soft:#3a2a1b;
+    --page:#17110d; --surface:#261c14; --surface-raised:#302216;
     --line:#614a31; --line-soft:#f5dfbd18; --ink:#f2e5ce; --muted:#b6a184;
     --accent:#d7aa57; --accent-bright:#f0d18b; --accent-ink:#2c1c0d; --done:#9a8a72;
-    --page-glow:#51371f; --card-shadow:0 18px 48px #0007; --control:#1d150f;
+    --card-shadow:0 18px 48px #0007; --control:#1d150f;
     --hero-shade:linear-gradient(90deg,#17110df0 0%,#17110d9c 48%,#17110d20 100%),linear-gradient(0deg,#17110dbb,transparent 72%);
     --card-sheen:linear-gradient(145deg,#ffffff0a,transparent 48%);
   }
@@ -23,7 +23,6 @@
     font:15px/1.65 "Malgun Gothic","맑은 고딕","Batang","바탕",serif;
     transition:background-color .35s ease,color .25s ease;
   }
-  body::before { content:none; }
   button,input,select { font:inherit; }
   button { cursor:pointer; }
   main { width:min(100%,1080px); margin:0 auto; }
@@ -69,7 +68,6 @@
     transition:border-color .2s,background .2s;
   }
   .settings-actions button:hover,.file-label:hover { border-color:var(--accent); }
-  .settings-actions button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
   .file-label { display:inline-flex; align-items:center; gap:7px; cursor:pointer; }
   .file-label input { display:none; }
   .settings-note { margin:10px 0 0; color:var(--muted); font-size:11px; }
@@ -84,13 +82,6 @@
   .progress::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px color-mix(in srgb,var(--accent) 65%,transparent); }
   .progress strong { color:var(--accent-bright); font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
   .toolbar-actions { display:flex; align-items:center; gap:10px; }
-  .theme-select {
-    width:auto; min-width:146px; padding:10px 34px 10px 13px;
-    border:1px solid var(--line); border-radius:8px; color:var(--ink);
-    background:var(--surface) ; font-size:12px; font-weight:600; outline:none;
-    transition:border-color .2s,box-shadow .2s;
-  }
-  .theme-select:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent); }
   .add-main {
     display:inline-flex; align-items:center; justify-content:center; gap:8px;
     border:1px solid var(--accent); border-radius:8px; padding:10px 17px;
@@ -105,7 +96,7 @@
     border-radius:11px; background:var(--surface); box-shadow:0 8px 24px #0001;
   }
   .add-panel.open { display:grid; }
-  input[type=text],select:not(.theme-select) {
+  input[type=text],select {
     width:100%; min-width:0; padding:10px 12px; color:var(--ink);
     background:var(--control); border:1px solid var(--line); border-radius:8px; outline:none;
     transition:border-color .2s,box-shadow .2s;
@@ -184,7 +175,6 @@
     .hero-copy { padding:25px 24px; }
     .toolbar { margin:19px 0 13px; }
     .toolbar-actions { gap:7px; }
-    .theme-select { min-width:120px; padding:9px 25px 9px 9px; font-size:11px; }
     .add-main { padding:9px 12px; font-size:11px; }
     .columns { grid-template-columns:1fr; gap:12px; }
     .section { padding:0 16px 11px; }
@@ -195,7 +185,6 @@
   @media (max-width:390px) {
     .toolbar { align-items:flex-start; flex-direction:column; }
     .toolbar-actions { width:100%; justify-content:space-between; }
-    .theme-select { flex:1; }
     .add-main { white-space:nowrap; }
     .add-panel { grid-template-columns:1fr; }
     .add-submit { grid-column:auto; }
@@ -206,9 +195,9 @@
   }
 </style>
 </head>
-<body data-theme="gold">
+<body>
 <main>
-  <header class="hero" id="hero">
+  <header class="hero">
     <button class="settings-button" id="openSettings" type="button" aria-label="배경 이미지 설정" aria-expanded="false" title="배경 이미지 설정">⚙</button>
     <div class="hero-copy">
       <div class="eyebrow">WHERE WINDS MEET</div>
@@ -256,7 +245,6 @@
 </main>
 <script>
 const APP_STATE_KEY = "yeonun-quest-app-state-v1";
-document.body.dataset.theme = "gold";
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
 const IMAGE_DB = "yeonun-quest-settings";
 const IMAGE_STORE = "images";
