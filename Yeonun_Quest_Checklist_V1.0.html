@@ -10,7 +10,7 @@
     --page:#17110d; --surface:#261c14; --surface-raised:#302216;
     --line:#614a31; --line-soft:#f5dfbd18; --ink:#f2e5ce; --muted:#b6a184;
     --accent:#d7aa57; --accent-bright:#f0d18b; --accent-ink:#2c1c0d; --done:#9a8a72;
-    --card-shadow:0 18px 48px #0007; --control:#1d150f; --panel-fill:85%;
+    --card-shadow:0 18px 48px #0007; --control:#1d150f; --panel-fill:75%;
     --hero-shade:linear-gradient(90deg,#17110df0 0%,#17110d9c 48%,#17110d20 100%),linear-gradient(0deg,#17110dbb,transparent 72%);
     --card-sheen:linear-gradient(145deg,#ffffff0a,transparent 48%);
   }
@@ -374,9 +374,11 @@
           </label>
           <label class="background-option">전환 효과 지속 시간
             <select id="backgroundDuration">
-              <option value="500">0.5초</option>
-              <option value="1000" selected>1초</option>
-              <option value="2000">2초</option>
+              <option value="1000">1초</option>
+              <option value="2000" selected>2초</option>
+              <option value="3000">3초</option>
+              <option value="4000">4초</option>
+              <option value="5000">5초</option>
             </select>
           </label>
         </div>
@@ -493,8 +495,10 @@ const appState = {
     ? Number(storedAppState.backgroundInterval) : 300,
   backgroundEffect: ["fade", "slide", "zoom", "none"].includes(storedAppState.backgroundEffect)
     ? storedAppState.backgroundEffect : "fade",
-  backgroundDuration: [500, 1000, 2000].includes(Number(storedAppState.backgroundDuration))
-    ? Number(storedAppState.backgroundDuration) : 1000,
+  backgroundDuration: storedAppState.backgroundDurationVersion === 2
+    && [1000, 2000, 3000, 4000, 5000].includes(Number(storedAppState.backgroundDuration))
+    ? Number(storedAppState.backgroundDuration) : 2000,
+  backgroundDurationVersion: 2,
   backgroundOrder: storedAppState.backgroundOrder === "random" ? "random" : "sequential"
 };
 
@@ -675,7 +679,8 @@ function verifyImageUrl(url) {
 function setPanelTransparency(value) {
   const transparency = Math.max(0, Math.min(100, Number(value) || 0));
   appState.panelTransparency = transparency;
-  document.documentElement.style.setProperty("--panel-fill", (100 - transparency) + "%");
+  const panelFill = Math.max(0, 90 - transparency);
+  document.documentElement.style.setProperty("--panel-fill", panelFill + "%");
   document.getElementById("panelTransparency").value = String(transparency);
   document.getElementById("panelTransparencyValue").textContent = transparency + "%";
 }
@@ -862,15 +867,16 @@ async function removeBackgroundImage(id) {
 }
 async function initializeHeroImage() {
   if (!appState.backgroundImages.some(item => item.builtin && item.id === "default")) {
+    appState.backgroundImages = appState.backgroundImages.slice(0, 19);
     appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true});
   }
   const hasUserImage = appState.backgroundImages.some(item => !item.builtin);
   if (!hasUserImage) {
     try {
       const legacyBlob = await readLocalImage("main");
-      if (legacyBlob) {
+      if (legacyBlob && appState.backgroundImages.length < 20) {
         appState.backgroundImages.push({id:"legacy-main",name:"기존 로컬 배경",type:"local",storageKey:"main"});
-      } else if (appState.imageUrl && appState.imageUrl !== DEFAULT_IMAGE) {
+      } else if (appState.imageUrl && appState.imageUrl !== DEFAULT_IMAGE && appState.backgroundImages.length < 20) {
         appState.backgroundImages.push({id:"legacy-url",name:"기존 웹 배경",type:"url",url:appState.imageUrl});
       }
     } catch (error) {
@@ -917,12 +923,23 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
     alert("http:// 또는 https://로 시작하는 이미지 주소를 입력해 주세요.");
     return;
   }
+  const existing = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
+  if (existing) {
+    await selectBackgroundImage(existing.id, true);
+    document.getElementById("imageUrl").value = "";
+    document.getElementById("imageUrlRow").hidden = true;
+    return;
+  }
   if (appState.backgroundImages.length >= 20) {
     alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
     return;
   }
   try {
     await verifyImageUrl(url);
+    if (appState.backgroundImages.length >= 20) {
+      alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
+      return;
+    }
     const duplicate = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
     if (duplicate) {
       await selectBackgroundImage(duplicate.id, true);
@@ -953,7 +970,12 @@ document.getElementById("imageFile").addEventListener("change", async event => {
   }
   let lastAddedId = "";
   let failed = 0;
+  let skipped = files.length - Math.min(files.length, allowed);
   for (const file of files.slice(0, allowed)) {
+    if (appState.backgroundImages.length >= 20) {
+      skipped++;
+      continue;
+    }
     const id = makeId();
     const storageKey = "background:" + id;
     try {
@@ -970,7 +992,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     await selectBackgroundImage(lastAddedId, true);
     renderBackgroundGallery();
   }
-  if (failed || files.length > allowed) alert(`${failed}개 이미지 저장에 실패했거나 등록 가능 개수를 초과했습니다.`);
+  if (failed || skipped) alert(`${failed}개 이미지 저장 실패, ${skipped}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
   event.target.value = "";
 });
 document.getElementById("resetImage").addEventListener("click", () => {
