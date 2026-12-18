@@ -186,11 +186,6 @@
     border:1px solid var(--accent); border-radius:8px; padding:0 18px;
     background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
   }
-  .add-cancel {
-    border:1px solid var(--line); border-radius:8px; padding:0 16px;
-    background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:700;
-  }
-  .add-cancel:hover { border-color:var(--accent); color:var(--accent-bright); }
   .columns { display:grid; grid-template-columns:1fr 1fr; gap:17px; align-items:start; }
   .section {
     position:relative; min-width:0; padding:0 21px 14px; overflow:hidden;
@@ -451,7 +446,7 @@
     </select>
     <div class="add-actions">
       <button class="add-main" type="submit">추가</button>
-      <button class="add-cancel" id="closeAdd" type="button">닫기</button>
+      <button class="add-main" id="closeAdd" type="button">닫기</button>
     </div>
   </form>
 
