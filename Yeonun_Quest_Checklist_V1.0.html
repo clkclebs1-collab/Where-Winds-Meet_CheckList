@@ -174,26 +174,71 @@
   }
   .reset { border:1px solid var(--line); border-radius:7px; padding:7px 11px; background:var(--surface); color:var(--muted); font-size:11px; transition:all .2s; }
   .reset:hover { border-color:var(--accent); color:var(--accent-bright); }
+  .mobile-section-nav { display:none; }
   @media (max-width:700px) {
-    body { padding:16px 12px 30px; }
-    .hero { min-height:220px; }
-    .hero-copy { padding:25px 24px; }
-    .toolbar { margin:19px 0 13px; }
+    body { padding:12px 10px 28px; background-attachment:scroll; }
+    main { width:100%; }
+    .hero { min-height:190px; border-radius:8px; }
+    .hero-copy { width:100%; padding:22px 66px 21px 18px; }
+    h1 { font-size:clamp(27px,8vw,38px); line-height:1.35; }
+    .hero-title-image { height:1.35em; }
+    .settings-button { top:14px; right:14px; width:44px; height:44px; }
+    .settings-panel { margin-top:10px; padding:15px; border-radius:10px; }
+    .settings-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .settings-actions button,.file-label {
+      min-height:44px; justify-content:center; text-align:center; padding:10px 8px;
+    }
+    .settings-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+    .settings-row input { min-width:0; }
+    .settings-row .add-submit { min-height:44px; }
+    .toolbar { margin:14px 0 10px; padding:11px 12px; gap:10px; }
+    .progress { gap:7px; font-size:11px; }
     .toolbar-actions { gap:7px; }
-    .add-main { padding:9px 12px; font-size:11px; }
-    .columns { grid-template-columns:1fr; gap:12px; }
-    .section { padding:0 16px 11px; }
-    .section-head { min-height:59px; }
-    .add-panel { grid-template-columns:1fr 125px; }
-    .add-submit { grid-column:1 / -1; padding:10px; }
+    .add-main { min-height:44px; padding:10px 12px; font-size:12px; }
+    .mobile-section-nav {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 10px;
+    }
+    .mobile-section-nav button {
+      min-width:0; min-height:44px; border:1px solid var(--line); border-radius:8px;
+      background:color-mix(in srgb,var(--surface) 88%,transparent); color:var(--muted);
+      font-size:13px; font-weight:700;
+    }
+    .mobile-section-nav button.active {
+      border-color:var(--accent); background:linear-gradient(135deg,var(--accent-bright),var(--accent));
+      color:var(--accent-ink); box-shadow:0 4px 13px #0002;
+    }
+    .add-panel { grid-template-columns:1fr; gap:9px; padding:12px; }
+    .add-panel input,.add-panel select { min-height:44px; }
+    .add-submit { grid-column:auto; min-height:44px; padding:10px; }
+    .columns { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .section { display:none; padding:0 14px 10px; border-radius:8px; }
+    .section.active { display:block; }
+    .section-head {
+      min-height:0; align-items:center; flex-wrap:wrap; gap:9px; padding:13px 0 10px;
+    }
+    .section-title-group { flex-wrap:wrap; gap:7px 10px; }
+    .section-title-image { height:1.45em; }
+    .reset-notice { white-space:normal; font-size:11px; }
+    .section-progress-track { width:62px; flex-basis:62px; }
+    .count { margin-left:auto; padding:5px 8px; }
+    li { min-height:58px; gap:10px; padding:10px 1px; }
+    .check { width:22px; height:22px; }
+    .handle { padding:8px 3px; }
+    .task { font-size:14px; line-height:1.5; }
+    .delete { width:36px; height:36px; opacity:.85; }
+    .footer { margin-top:14px; flex-wrap:wrap; }
+    .reset { min-height:40px; padding:9px 12px; }
   }
   @media (max-width:390px) {
-    .toolbar { align-items:flex-start; flex-direction:column; }
-    .toolbar-actions { width:100%; justify-content:space-between; }
+    body { padding:10px 8px 24px; }
+    .hero { min-height:175px; }
+    .toolbar { align-items:stretch; flex-direction:column; }
+    .toolbar-actions { width:100%; justify-content:flex-end; }
     .add-main { white-space:nowrap; }
-    .add-panel { grid-template-columns:1fr; }
-    .add-submit { grid-column:auto; }
-    .hero { min-height:195px; }
+    .settings-actions { grid-template-columns:1fr; }
+    .settings-row { grid-template-columns:1fr; }
+    .section-head { align-items:flex-start; }
+    .count { margin-left:0; }
   }
   @media (prefers-reduced-motion:reduce) {
     *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; }
@@ -241,6 +286,10 @@
     <button class="add-submit" type="submit">추가하기</button>
   </form>
 
+  <nav class="mobile-section-nav" id="mobileSectionNav" role="tablist" aria-label="퀘스트 분류 선택">
+    <button class="active" type="button" role="tab" data-section="daily" aria-controls="section-daily" aria-selected="true">일일퀘</button>
+    <button type="button" role="tab" data-section="weekly" aria-controls="section-weekly" aria-selected="false">주간퀘</button>
+  </nav>
   <div class="columns" id="sections"></div>
 
   <div class="footer">
@@ -325,6 +374,24 @@ function save() {
 // Save the current application state under the single unified key.
 save();
 const root = document.getElementById("sections");
+const mobileSectionNav = document.getElementById("mobileSectionNav");
+let activeMobileSection = "daily";
+function updateMobileSectionTabs() {
+  mobileSectionNav.querySelectorAll("button[data-section]").forEach(tab => {
+    const selected = tab.dataset.section === activeMobileSection;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+  });
+  root.querySelectorAll(".section").forEach(card => {
+    card.classList.toggle("active", card.dataset.sectionId === activeMobileSection);
+  });
+}
+mobileSectionNav.addEventListener("click", event => {
+  const tab = event.target.closest("button[data-section]");
+  if (!tab) return;
+  activeMobileSection = tab.dataset.section;
+  updateMobileSectionTabs();
+});
 let dragged = null;
 let localImageObjectUrl = null;
 
@@ -506,7 +573,11 @@ function render() {
   root.replaceChildren();
   let total = 0, completed = 0;
   data.forEach(section => {
-    const card = document.createElement("section"); card.className = "section";
+    const card = document.createElement("section");
+    card.className = "section";
+    card.dataset.sectionId = section.id;
+    card.id = "section-" + section.id;
+    card.setAttribute("role", "tabpanel");
     const head = document.createElement("div"); head.className = "section-head";
     const titleGroup = document.createElement("div"); titleGroup.className = "section-title-group";
     const heading = document.createElement("h2");
@@ -601,6 +672,7 @@ function render() {
     });
     card.append(list); root.append(card);
   });
+  updateMobileSectionTabs();
   document.querySelector("#progress").innerHTML=`전체 진행 현황 <strong>${completed} / ${total}</strong> 완료`;
 }
 
