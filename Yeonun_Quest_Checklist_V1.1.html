@@ -1136,7 +1136,7 @@ async function initializeHeroImage() {
 function setHeroTransparency(value) {
   const transparency = Math.max(0, Math.min(100, Number(value) || 0));
   appState.heroTransparency = transparency;
-  document.documentElement.style.setProperty("--hero-panel-opacity", String(transparency / 100));
+  document.documentElement.style.setProperty("--hero-panel-opacity", String(1 - transparency / 100));
   document.getElementById("heroTransparency").value = String(transparency);
   document.getElementById("heroTransparencyValue").textContent = transparency + "%";
 }
