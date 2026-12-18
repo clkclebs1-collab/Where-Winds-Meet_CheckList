@@ -249,7 +249,7 @@
     }
     .mobile-section-nav button {
       min-width:0; min-height:44px; border:1px solid var(--line); border-radius:8px;
-      background:color-mix(in srgb,var(--surface) 88%,transparent); color:var(--muted);
+      background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent); color:var(--muted);
       font-size:13px; font-weight:700;
     }
     .mobile-section-nav button.active {
@@ -618,7 +618,9 @@ function setHeroImage(url, animate = false) {
   oldLayer.style.transition = "none";
   nextLayer.style.backgroundImage = backgroundImage;
   nextLayer.style.opacity = effect === "slide" ? "1" : "0";
-  nextLayer.style.transform = effect === "slide" ? "translateX(100%) scale(1)" : "translateX(0) scale(1.08)";
+  nextLayer.style.transform = effect === "slide"
+    ? "translateX(100%) scale(1)"
+    : effect === "zoom" ? "translateX(0) scale(1.08)" : "translateX(0) scale(1)";
   void nextLayer.offsetWidth;
 
   if (effect === "slide") {
@@ -664,20 +666,6 @@ function verifyImageUrl(url) {
     image.onerror = () => reject(new Error("이미지를 불러올 수 없습니다. 이미지 주소를 확인해 주세요."));
     image.src = url;
   });
-}
-async function deleteSavedLocalImage() {
-  const db = await openImageDb();
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IMAGE_STORE, "readwrite");
-      tx.objectStore(IMAGE_STORE).delete("main");
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error("저장된 이미지 삭제에 실패했습니다."));
-    });
-  } finally {
-    db.close();
-  }
 }
 function setPanelTransparency(value) {
   const transparency = Math.max(0, Math.min(80, Number(value) || 0));
