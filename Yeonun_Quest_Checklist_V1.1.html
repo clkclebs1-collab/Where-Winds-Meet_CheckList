@@ -1000,7 +1000,7 @@ async function renderBackgroundGallery() {
       remove.type = "button";
       remove.className = "background-remove";
       remove.append(createBackgroundIcon("trash"));
-      remove.title = "배경 이미지 삭제";
+      remove.title = "이미지 삭제";
       remove.setAttribute("aria-label", item.name + " 삭제");
       remove.addEventListener("click", () => removeBackgroundImage(item.id));
       card.append(remove);
