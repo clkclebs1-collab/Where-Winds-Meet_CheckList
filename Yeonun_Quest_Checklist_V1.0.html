@@ -109,7 +109,7 @@
   .background-meta { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:7px 8px; font-size:10px; }
   .background-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .background-current { flex:0 0 auto; color:var(--accent-bright); font-size:9px; font-weight:800; }
-  .background-remove { position:absolute; top:5px; right:5px; width:25px; height:25px; border:1px solid #ffffff70; border-radius:6px; background:#100c08c9; color:#fff; font-size:17px; line-height:1; }
+  .background-remove { position:absolute; top:5px; right:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:1px solid #ffffff70; border-radius:6px; background:#100c08c9; color:#fff; font-size:17px; line-height:1; }
   .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
   .setting-switch { display:flex; align-items:center; gap:9px; margin-bottom:12px; color:var(--ink); font-size:12px; font-weight:700; cursor:pointer; }
   .setting-switch input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
@@ -341,7 +341,6 @@
         <div class="settings-actions">
           <label class="file-label">PC에서 이미지 추가<input id="imageFile" type="file" accept="image/*" multiple></label>
           <button id="openUrlInput" type="button">웹 이미지 주소 추가</button>
-          <button id="resetImage" type="button">기본 이미지 선택</button>
         </div>
         <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
           <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
@@ -914,7 +913,6 @@ async function renderBackgroundGallery() {
 async function removeBackgroundImage(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
   if (!item || item.builtin) return;
-  if (!confirm(`'${item.name}' 배경 이미지를 삭제할까요?`)) return;
   try {
     if (item.type === "local") await deleteSavedLocalImage(item.storageKey);
   } catch (error) {
@@ -1073,9 +1071,6 @@ document.getElementById("imageFile").addEventListener("change", async event => {
   }
   if (failed || skipped) alert(`${failed}개 이미지 저장 실패, ${skipped}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
   event.target.value = "";
-});
-document.getElementById("resetImage").addEventListener("click", () => {
-  selectBackgroundImage("default", true);
 });
 document.getElementById("autoBackground").addEventListener("change", event => {
   if (appState.backgroundImages.length < 2) {
