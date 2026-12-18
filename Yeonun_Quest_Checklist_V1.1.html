@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연운 퀘스트 체크리스트</title>
+<style>
+  :root {
+    color-scheme:dark;
+    --page:#17110d; --surface:#261c14; --surface-raised:#302216;
+    --line:#614a31; --line-soft:#f5dfbd18; --ink:#f2e5ce; --muted:#b6a184;
+    --accent:#d7aa57; --accent-bright:#f0d18b; --accent-ink:#2c1c0d; --done:#9a8a72;
+    --card-shadow:0 18px 48px #0007; --control:#1d150f; --panel-fill:75%; --settings-fill:75%; --panel-blur:10px;
+    --hero-shade:linear-gradient(90deg,#17110df0 0%,#17110d9c 48%,#17110d20 100%),linear-gradient(0deg,#17110dbb,transparent 72%);
+    --card-sheen:linear-gradient(145deg,#ffffff0a,transparent 48%);
+  }
+  * { box-sizing:border-box; }
+  html { min-height:100%; background:var(--page); }
+  .background-stage { position:fixed; z-index:0; inset:0; overflow:hidden; pointer-events:none; background:var(--page); }
+  .background-layer {
+    position:absolute; inset:0; background-position:center; background-size:cover; background-repeat:no-repeat;
+    opacity:0; transform:translateX(0) scale(1); will-change:opacity,transform;
+  }
+  body {
+    position:relative; isolation:isolate; margin:0; min-height:100vh; padding:34px 22px 52px;
+    background-color:var(--page);
+    background-attachment:fixed; color:var(--ink);
+    font:15px/1.65 "Malgun Gothic","맑은 고딕","Batang","바탕",serif;
+    transition:background-color .35s ease,color .25s ease;
+  }
+  button,input,select { font:inherit; }
+  button { cursor:pointer; }
+  main { position:relative; z-index:1; width:min(100%,1080px); margin:0 auto; }
+  .hero {
+    position:relative; min-height:238px; display:flex; align-items:flex-end; isolation:isolate;
+    overflow:hidden; border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
+    border-radius:5px; background:linear-gradient(115deg,#11191480 0%,#11191435 58%,#11191410 100%);
+    box-shadow:var(--card-shadow);
+  }
+  .hero::before { content:""; position:absolute; z-index:-1; inset:0; background:var(--hero-shade); }
+  .hero::after {
+    content:""; position:absolute; z-index:-1; inset:12px; border:1px solid #ffffff30;
+    border-radius:2px; pointer-events:none;
+  }
+  .hero-copy { position:relative; padding:32px 38px 29px; max-width:680px; }
+  .eyebrow {
+    display:flex; align-items:center; gap:11px; color:var(--accent-bright);
+    font-size:10px; letter-spacing:.28em; font-weight:800;
+  }
+  .eyebrow::before { content:""; width:26px; height:1px; background:var(--accent-bright); opacity:.8; }
+  h1 { margin:10px 0 5px; font-size:clamp(34px,5vw,48px); line-height:1.65; }
+  .hero-title-image { display:block; width:auto; max-width:100%; height:1.65em; }
+  .subtitle { margin:0; color:#e0dbcf; font-size:13px; letter-spacing:.02em; }
+  .settings-button {
+    position:absolute; top:25px; right:25px; z-index:2; width:40px; height:40px; padding:0;
+    display:grid; place-items:center; border:0; border-radius:0;
+    color:#f5f0e6; background:transparent; font-size:26px; line-height:1;
+    backdrop-filter:none; transition:color .2s,transform .2s;
+  }
+  .settings-button:hover { color:var(--accent-bright); background:transparent; border:0; transform:rotate(25deg); }
+
+  .settings-panel {
+    display:none; margin:14px 0 0; padding:20px 22px; border:1px solid var(--line);
+    border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
+    box-shadow:var(--card-shadow);
+  }
+  .settings-panel.open { display:block; }
+  .settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+  .settings-title { margin:0; font-size:15px; font-weight:800; letter-spacing:.03em; }
+  .settings-close {
+    min-width:64px; height:34px; padding:0 12px; border:1px solid var(--line); border-radius:7px;
+    background:var(--surface-raised); color:var(--muted); font-size:12px; font-weight:800; line-height:1;
+  }
+  .settings-grid {
+    display:grid; grid-template-columns:minmax(190px,.8fr) minmax(330px,1.45fr) minmax(245px,1fr);
+    gap:13px; align-items:stretch;
+  }
+  .settings-card {
+    min-width:0; padding:15px; border:1px solid var(--line-soft); border-radius:10px;
+    background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
+  }
+  .settings-card-title { margin:0 0 13px; font-size:13px; font-weight:800; letter-spacing:.02em; }
+  .setting-value-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .setting-value { color:var(--accent-bright); font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .setting-description { margin:9px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+  .setting-range { width:100%; margin:5px 0; accent-color:var(--accent); cursor:pointer; }
+  .settings-row { display:flex; gap:9px; align-items:center; }
+  .settings-row input { flex:1; }
+  .settings-url-row { margin-top:11px; }
+  .settings-url-row[hidden] { display:none; }
+  .settings-actions { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .settings-actions button,.file-label {
+    min-height:38px; border:1px solid var(--line); border-radius:8px; padding:8px 11px;
+    background:var(--surface-raised); color:var(--ink); font-size:11px;
+    transition:border-color .2s,background .2s;
+  }
+  .settings-actions button:hover,.file-label:hover { border-color:var(--accent); }
+  .file-label { display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; }
+  .file-label input { display:none; }
+  .background-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; max-height:265px; overflow:auto; padding:2px 2px 4px; }
+  .background-card { position:relative; min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:8px; background:var(--surface-raised); cursor:grab; }
+  .background-card:active { cursor:grabbing; }
+  .background-card.dragging { opacity:.42; }
+  .background-card.drag-swap-target { outline:3px solid var(--accent-bright); outline-offset:-3px; box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent); }
+  .background-gallery:has(.background-card.dragging) { background:color-mix(in srgb,var(--accent) 7%,transparent); }
+  .background-card.selected { border-color:var(--accent-bright); box-shadow:0 0 0 1px var(--accent-bright); }
+  .background-select { display:block; width:100%; padding:0; border:0; background:transparent; color:var(--ink); text-align:left; }
+  .background-select img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#100c08; }
+  .background-meta { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:7px 8px; font-size:10px; }
+  .background-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .background-current { flex:0 0 auto; color:var(--accent-bright); font-size:9px; font-weight:800; }
+  .background-toggle,.background-remove { position:absolute; top:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:0; border-radius:0; background:transparent; color:#fff; cursor:pointer; }
+  .background-toggle { left:5px; }
+  .background-toggle.is-disabled { color:#c2c2c2; }
+  .background-remove { right:5px; }
+  .background-toggle:hover:not(.is-locked),.background-remove:hover { color:var(--accent-bright); }
+  .background-toggle.is-locked,
+  .background-toggle.is-locked:hover,
+  .background-toggle.is-locked:active,
+  .background-toggle.is-locked:focus,
+  .background-toggle.is-locked:focus-visible {
+    color:#fff !important;
+    opacity:1 !important;
+    filter:none !important;
+    cursor:not-allowed;
+  }
+  .background-toggle.is-locked .background-icon {
+    stroke:#fff !important;
+    opacity:1 !important;
+    filter:drop-shadow(0 1px 2px #000b) !important;
+  }
+  .background-remove:hover { color:#ff8585; }
+  .background-icon { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000b); }
+  .background-toggle:focus-visible,.background-remove:focus-visible { outline:2px solid var(--accent-bright); outline-offset:1px; }
+  .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
+  .setting-switch { display:flex; align-items:center; gap:9px; margin-bottom:12px; color:var(--ink); font-size:12px; font-weight:700; cursor:pointer; }
+  .setting-switch input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+  .setting-switch.unavailable { cursor:not-allowed; }
+  .setting-switch.unavailable span { text-decoration:line-through; opacity:.55; }
+  .background-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .background-option { display:grid; gap:5px; min-width:0; color:var(--muted); font-size:10px; }
+  .background-option select { min-height:38px; padding:8px 9px; font-size:11px; }
+  .background-options.disabled { opacity:.45; }
+  .toolbar {
+    display:flex; justify-content:space-between; align-items:center; gap:14px;
+    margin:22px 0 14px; padding:12px 15px; border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent); backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
+  }
+  .progress {
+    display:flex; align-items:center; gap:9px; color:var(--muted);
+    font-size:12px; letter-spacing:.02em;
+  }
+  .progress::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px color-mix(in srgb,var(--accent) 65%,transparent); }
+  .progress strong { color:var(--accent-bright); font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .toolbar-actions { display:flex; align-items:center; gap:10px; }
+  .add-main {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border:1px solid var(--accent); border-radius:8px; padding:10px 17px;
+    background:linear-gradient(135deg,var(--accent-bright),var(--accent));
+    color:var(--accent-ink); font-size:12px; font-weight:800; letter-spacing:.01em;
+    box-shadow:0 5px 16px #0002; transition:transform .2s,filter .2s,box-shadow .2s;
+  }
+  .add-main:hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 8px 20px #0003; }
+  .add-panel {
+    display:none; grid-template-columns:minmax(0,1fr) 170px auto; gap:9px;
+    padding:15px; margin:0 0 16px; border:1px solid var(--line);
+    border-radius:11px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); box-shadow:0 8px 24px #0001;
+  }
+  .add-panel.open { display:grid; }
+  input[type=text],select {
+    width:100%; min-width:0; padding:10px 12px; color:var(--ink);
+    background:var(--control); border:1px solid var(--line); border-radius:8px; outline:none;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  input[type=text]:focus,select:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent); }
+  .add-submit {
+    border:1px solid var(--accent); border-radius:8px; padding:0 18px;
+    background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
+  }
+  .columns { display:grid; grid-template-columns:1fr 1fr; gap:17px; align-items:start; }
+  .section {
+    position:relative; min-width:0; padding:0 21px 14px; overflow:hidden;
+    border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line)); border-radius:4px;
+    background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent);
+    box-shadow:var(--card-shadow); isolation:isolate; backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
+    transition:border-color .25s,transform .25s,box-shadow .25s;
+  }
+  .section::before {
+    content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+    background:var(--card-sheen);
+  }
+  .section::after {
+    content:""; position:absolute; top:0; left:21px; right:21px; height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.5;
+  }
+  .section:hover { border-color:color-mix(in srgb,var(--accent) 52%,var(--line)); box-shadow:0 20px 48px #0003; }
+  .section-head {
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    min-height:67px; margin:0 0 2px; border-bottom:1px solid var(--line-soft);
+  }
+  h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
+  .section-head h2 { display:flex; align-items:center; line-height:1; }
+  .section-title-image { display:block; width:auto; height:1.65em; }
+  .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
+  .reset-notice { color:#c5b69f; font-size:12px; font-weight:500; letter-spacing:0; white-space:nowrap; }
+  .section-progress { display:flex; align-items:center; gap:7px; }
+   .section-progress-track { display:block; width:76px; height:5px; flex:0 0 76px; overflow:hidden; border-radius:5px; background:#ffffff35; box-shadow:inset 0 0 0 1px #ffffff12; }
+   .section-progress-fill { display:block; height:100%; min-width:0; border-radius:5px; background:var(--accent-bright); box-shadow:0 0 6px #f0d18b80; transition:width .25s ease; }
+   .section-progress-value { min-width:30px; color:var(--accent-bright); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+
+  .count {
+    display:inline-flex; align-items:center; padding:5px 10px; border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);
+    border-radius:20px; color:var(--accent-bright); background:color-mix(in srgb,var(--accent) 9%,transparent);
+    font-size:11px; font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums;
+  }
+  ul { list-style:none; margin:0; padding:3px 0 0; }
+  li {
+    display:flex; align-items:center; gap:12px; min-height:53px;
+    border-top:1px solid var(--line-soft); padding:9px 1px;
+    transition:background .18s,border-color .18s;
+  }
+  li:first-child { border-top:0; }
+  li:not(.empty):hover { background:color-mix(in srgb,var(--accent) 5%,transparent); }
+  li.drag-ready { background:var(--surface); outline:2px solid var(--accent); outline-offset:-2px; box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent); }
+  li.drag-ready .handle { color:var(--accent-bright); opacity:1; transform:scale(1.3); text-shadow:0 0 8px var(--accent); }
+  li.dragging { opacity:.45; background:color-mix(in srgb,var(--accent) 16%,transparent); outline:2px solid var(--accent); border-radius:7px; }
+  li.over { border-top:3px solid var(--accent); background:color-mix(in srgb,var(--accent) 8%,transparent); }
+  .check { width:17px; height:17px; flex:0 0 auto; margin:0; accent-color:var(--accent); cursor:pointer; }
+  .task { flex:1; min-width:0; overflow-wrap:anywhere; color:var(--ink); font-size:13px; font-weight:500; letter-spacing:.005em; }
+  li.done .task { color:var(--done); text-decoration:line-through; text-decoration-thickness:1px; }
+  .handle { color:var(--muted); cursor:grab; user-select:none; padding:5px 2px; font-size:16px; opacity:.62; touch-action:none; }
+  li:hover .handle { opacity:1; color:var(--accent); }
+  .delete {
+    width:27px; height:27px; display:grid; place-items:center; flex:0 0 auto;
+    border:1px solid transparent; border-radius:6px; background:transparent;
+    color:var(--muted); font-size:18px; line-height:1; opacity:.55; transition:all .18s;
+  }
+  .delete:hover { opacity:1; color:#d98578; border-color:#d9857838; background:#d9857812; }
+  .empty { padding:22px 4px; color:var(--muted); text-align:center; font-size:12px; }
+  .footer {
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    margin:18px 2px 0; color:var(--muted); font-size:11px;
+  }
+  .reset { border:1px solid var(--line); border-radius:7px; padding:7px 11px; background:var(--surface); color:var(--muted); font-size:11px; transition:all .2s; }
+  .reset:hover { border-color:var(--accent); color:var(--accent-bright); }
+  .mobile-section-nav { display:none; }
+  @media (max-width:980px) {
+    .settings-grid { grid-template-columns:minmax(190px,.8fr) minmax(320px,1.4fr); }
+    .settings-card:last-child { grid-column:1 / -1; }
+  }
+  @media (max-width:700px) {
+    body { padding:12px 10px 28px; background-attachment:scroll; }
+    main { width:100%; }
+    .hero { min-height:190px; border-radius:8px; }
+    .hero-copy { width:100%; padding:22px 66px 21px 18px; }
+    h1 { font-size:clamp(27px,8vw,38px); line-height:1.35; }
+    .hero-title-image { height:1.35em; }
+    .settings-button { top:14px; right:14px; width:44px; height:44px; }
+    .settings-panel { margin-top:10px; padding:13px; border-radius:10px; }
+    .settings-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .settings-card:last-child { grid-column:auto; }
+    .settings-card { padding:13px; }
+    .background-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:340px; }
+    .background-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .settings-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .settings-actions button,.file-label {
+      min-height:44px; justify-content:center; text-align:center; padding:10px 8px;
+    }
+    .settings-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+    .settings-row input { min-width:0; }
+    .settings-row .add-submit { min-height:44px; }
+    .toolbar { margin:14px 0 10px; padding:11px 12px; gap:10px; }
+    .progress { gap:7px; font-size:11px; }
+    .toolbar-actions { gap:7px; }
+    .add-main { min-height:44px; padding:10px 12px; font-size:12px; }
+    .mobile-section-nav {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 10px;
+    }
+    .mobile-section-nav button {
+      min-width:0; min-height:44px; border:1px solid var(--line); border-radius:8px;
+      background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); color:var(--muted);
+      font-size:13px; font-weight:700;
+    }
+    .mobile-section-nav button.active {
+      border-color:var(--accent); background:linear-gradient(135deg,var(--accent-bright),var(--accent));
+      color:var(--accent-ink); box-shadow:0 4px 13px #0002;
+    }
+    .add-panel { grid-template-columns:1fr; gap:9px; padding:12px; }
+    .add-panel input,.add-panel select { min-height:44px; }
+    .add-submit { grid-column:auto; min-height:44px; padding:10px; }
+    .columns { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .section { display:none; padding:0 14px 10px; border-radius:8px; }
+    .section.active { display:block; }
+    .section-head {
+      min-height:0; align-items:center; flex-wrap:wrap; gap:9px; padding:13px 0 10px;
+    }
+    .section-title-group { flex-wrap:wrap; gap:7px 10px; }
+    .section-title-image { height:1.45em; }
+    .reset-notice { white-space:normal; font-size:11px; }
+    .section-progress-track { width:62px; flex-basis:62px; }
+    .count { margin-left:auto; padding:5px 8px; }
+    li { min-height:58px; gap:10px; padding:10px 1px; }
+    .check { width:22px; height:22px; }
+    .handle { padding:8px 3px; }
+    .task { font-size:14px; line-height:1.5; }
+    .delete { width:36px; height:36px; opacity:.85; }
+    .footer { margin-top:14px; flex-wrap:wrap; }
+    .reset { min-height:40px; padding:9px 12px; }
+  }
+  @media (max-width:390px) {
+    body { padding:10px 8px 24px; }
+    .hero { min-height:175px; }
+    .toolbar { align-items:stretch; flex-direction:column; }
+    .toolbar-actions { width:100%; justify-content:flex-end; }
+    .add-main { white-space:nowrap; }
+    .settings-actions { grid-template-columns:1fr; }
+    .background-options { grid-template-columns:1fr; }
+    .settings-row { grid-template-columns:1fr; }
+    .section-head { align-items:flex-start; }
+    .count { margin-left:0; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; }
+  }
+</style>
+</head>
+<body>
+<div class="background-stage" aria-hidden="true">
+  <div class="background-layer" id="backgroundLayerA"></div>
+  <div class="background-layer" id="backgroundLayerB"></div>
+</div>
+<main>
+  <header class="hero">
+    <button class="settings-button" id="openSettings" type="button" aria-label="화면 설정" aria-expanded="false" title="화면 설정">⚙</button>
+    <div class="hero-copy">
+      <div class="eyebrow">WHERE WINDS MEET</div>
+      <h1><img class="hero-title-image" alt="연운 퀘스트"></h1>
+      <p class="subtitle">오늘의 할 일을 하나씩 완료해 보세요.</p>
+    </div>
+  </header>
+
+  <section class="settings-panel" id="settingsPanel" aria-label="화면 설정">
+    <div class="settings-header">
+      <h2 class="settings-title">화면 설정</h2>
+      <button class="settings-close" id="closeSettings" type="button" aria-label="설정 확인">확인</button>
+    </div>
+    <div class="settings-grid">
+      <section class="settings-card" aria-label="패널 투명도 설정">
+        <h3 class="settings-card-title">패널 투명도 설정</h3>
+        <div class="setting-value-row">
+          <label for="panelTransparency">패널 투명도</label>
+          <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">0%</output>
+        </div>
+        <input class="setting-range" id="panelTransparency" type="range" min="0" max="100" step="5" value="0">
+        <div class="setting-value-row">
+          <label for="panelBlur">블러 강도</label>
+          <output class="setting-value" id="panelBlurValue" for="panelBlur">10px</output>
+        </div>
+        <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
+      </section>
+
+      <section class="settings-card" aria-label="배경 이미지 관리">
+        <h3 class="settings-card-title">배경 이미지 관리</h3>
+        <div class="settings-actions">
+          <label class="file-label">PC에서 이미지 추가<input id="imageFile" type="file" accept="image/*" multiple></label>
+          <button id="openUrlInput" type="button">웹 이미지 주소 추가</button>
+        </div>
+        <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
+          <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
+          <button class="add-submit" id="applyUrl" type="button">추가</button>
+        </div>
+        <div class="background-gallery" id="backgroundGallery" aria-label="등록된 배경 이미지"></div>
+      </section>
+
+      <section class="settings-card" aria-label="배경 전환 설정">
+        <h3 class="settings-card-title">배경 전환 설정</h3>
+        <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
+        <div class="background-options" id="backgroundOptions">
+          <label class="background-option">이미지 교체 간격
+            <select id="backgroundInterval">
+              <option value="5">5초</option>
+              <option value="10">10초</option>
+              <option value="30">30초</option>
+              <option value="60" selected>1분</option>
+              <option value="180">3분</option>
+              <option value="300">5분</option>
+            </select>
+          </label>
+          <label class="background-option">재생 순서
+            <select id="backgroundOrder">
+              <option value="sequential">이미지 순서</option>
+              <option value="random">무작위</option>
+            </select>
+          </label>
+          <label class="background-option">전환 효과
+            <select id="backgroundEffect">
+              <option value="fade">페이드</option>
+              <option value="slide">좌우 슬라이드</option>
+              <option value="zoom">확대 후 페이드</option>
+              <option value="none">효과 없음</option>
+            </select>
+          </label>
+          <label class="background-option">전환 효과 지속 시간
+            <select id="backgroundDuration">
+              <option value="1000">1초</option>
+              <option value="2000" selected>2초</option>
+              <option value="3000">3초</option>
+              <option value="4000">4초</option>
+              <option value="5000">5초</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="progress" id="progress">전체 진행 현황 <strong>0 / 8</strong> 완료</div>
+    <div class="toolbar-actions">
+      <button class="add-main" id="toggleAdd" type="button">＋ 퀘스트 추가</button>
+    </div>
+  </div>
+
+  <form class="add-panel" id="addForm">
+    <input id="newTask" type="text" maxlength="100" placeholder="추가할 퀘스트 이름" required>
+    <select id="newCategory" aria-label="퀘스트 분류">
+      <option value="daily">일일퀘</option>
+      <option value="weekly">주간퀘</option>
+    </select>
+    <button class="add-submit" type="submit">추가하기</button>
+  </form>
+
+  <nav class="mobile-section-nav" id="mobileSectionNav" role="tablist" aria-label="퀘스트 분류 선택">
+    <button class="active" type="button" role="tab" data-section="daily" aria-controls="section-daily" aria-selected="true">일일퀘</button>
+    <button type="button" role="tab" data-section="weekly" aria-controls="section-weekly" aria-selected="false">주간퀘</button>
+  </nav>
+  <div class="columns" id="sections"></div>
+
+  <div class="footer">
+    <span>체크 상태와 순서는 브라우저에 자동 저장됩니다.</span>
+    <button class="reset" id="reset" type="button">기본값으로 돌아가기</button>
+  </div>
+</main>
+<script>
+const APP_STATE_KEY = "yeonun-quest-app-state-v1";
+const TITLE_IMAGES = {
+  main: "data:image/webp;base64,UklGRtgHAABXRUJQVlA4TMsHAAAv/oATENenoG0bxvzRlsUugKkfcwJJW3j3xDJ4hmAbQY3DAMEv+OP//5Bb//8euxtsku6mDtqg2Npt0LC2bdu2bQS17Qa1bdt2km283fu/z5nZmeckOee8GNH/CaD/+/9fep3cDTmJ5qduX9g8vKImG2mXCXyPH++nzSHoh30DgC8bmuiyvs4LZ/WtpqHSMWC/RhXNERDlWQ/BdYq491lz7WNyxvdH+6cHatXT6jmAr5saUrsksDtzCERjBCYpEHrUCqnvR7mohRxnZALAaAqyMIMVafgh7dkS36woaO7FD+lJj7d1dZVCj5mWsrlsAYCkhdVdnUoNfwkAL4PVQtTAAmAx0VWmoSIe+wH8iWtpr4riMX9+f7q40FmO2tchbl5olHCUCZHLcAsAjrqRoP0SAMiorxq6CWAiUTwTrAhR7zQA+DzOQYluTXxddEQavaubt6lcteBajVp0Grr8qhWCw2zTrrACiKrg5DPODOBtNbE4JliuwwBwwoHEFwKA2cRFWTcJIeNH9m6Yn4jOARhFFMcDtWSAJUq0SICClueBNmm2AEBXYsv+BGAO5KEZAKR4kUT7JwCwlYvZn0eUN+qIyND0OwCkBXJGZoEBSpDXXpFTU3s2CqtaqkihAka9luQeAgARJNwCAD7m42AHs4Mkj2SStDwYrsPWAM4ag31spwhRyBGBfsRhvmQAFg8Rugyb5brPjJUWzMCNBzKcEEkXmEd86e4LNCDFX3MzDABOk/gAEeuL2MgXSjxlRkvzEyjIBWkHvbNsa17YnswAEuw4Gwb2ACn/iptDzCIJZQQujipIRHFKHGe2SOvD/CBetfmITQcQQ3wVNzM/vFURuCFqemujbXeYERKcBAKJVWQUk+wpRXOdieBG2BkAevGlvwYA1kbEn2ud1RkAkFjPprvMEAkOAiHK5XoDAEftJYwHgE/uPCyDjSm5+doM9vHgECMn5zbuOnzi4q0n78wQ32dTDDNDgknAV0qQTFT6KwDE5hPSTQWAxCrEZfAFAObdo5uXawMggrhaAHapYXyi9eW+KSH2yolaM1ISf3z5npCcYX3kb9No5pCEnswDklJJLjJdBICfM6sZ9KaBDwHgtol4DYiekouIaBhgMXE1B+w8IvKMB4Df+1vrFToxoWvtsu5OpKhHGoDU3GInGeklZSNt56uQ/KKXHXEfCawmjuzWAkB6D2K1s6xgf03Po0h/4nECAMwRqQcAvyzA1/iVY+8yeeUjouL9N178YLYkvDw805/UeBkphTjKfwwAHlQi0bYZDPCrpRIDudDtB5DZTKDkFwApgWVm1tMS0R4AycS5T/Tu7RuXDCjKhzYZ/YiINC5cBL8HkDpTTxIbpwoA0xQYzAXZrwdgWVJGX3hEIoDPISS6BsBNfjQunkH996VD0NKbC+pTu2izidvuvJ/AgfP8TMCytShJr5kohFD5hvJB1OQOxDOiCpD4LACLpDn9ArfzlNEYC5cNaTt+w9VkwHq2iyMp1/QVkBRVnGyu/EkoSr7hNgQ+TU35dmdXO41tRGHzL31MT3l1cKgbSe0OoJ40qnxNIcvvHx9ePLh58fBkJ7k0b2Dj3Ym+xCrU4DIyj/XORXK6HxdYLctTZrKIxuBdc/QZiM6QQ+aSwFOtDaTt+VLg7fG10/s2Dylb2LW+gI54rXxXWhUSVaT0pZdrO+Uj2dvfAp6VkGWwFYDl1ZuP3xKSMyDdMo4bOp0cRrbbddw5raaRJNbmjOxGfwWQfvIm48qFMQ8p7FFKR/IGRFy4efFk7L5t6yKWzJk6dmjfbh1aNq4TGlA5L/GrNxCH3BE5Db72I5QWSnDIU7jkTSVyvCoQFiidAKnZW9HgWrXCAsu7a1SjVYmr6arAr7TsLvwGhH/P4kEb2r5rl3ZNg30EajI/SC2k6//hfqvcdC67Iyq5NIXBfR5KHcyE4DsvIgph7qjFSERaDZGqjFG7t0RM7eCmOqIyCcwZHogKLUhnEERE5ZmtKpjLOJEoM0IVHoPeQDAlnBtj5O4tEVM7uMlAh5k4Poi6C5iIKD/TRQUzAVh10vrKol83o0X5fI4asjcU8DKV9wut27RN175Dx06dsyRi/Z6TbyFxJifFxn2AYEq4DNu5Ki/gS0T0BfiiV8FUAF9JWgeR6pJoSAr4TInxEtCvm9GyYgG9huwNBbxM5f1C6zZt07Xv0LFT5yyJWL/3/CdInKmykgJFmXVIDyUVjgRww4YaIhWlkc9uMeu7cztWTB3Ws13TOiF+5U1eBYwOJGN/M/hMifHKEoozBceWJzV2BrBEQgwAk4jJBqJKOyz4vL57RT3x6bHhj0j6qwt7V80d3a9T87qhfuVNXgWMDqSsbbl69+7awt9ZEROj1uoA6krYBCRoRYw2EXnWtiOeS6xJw6N5Tby1xLtNJS6DTVumRElpRZo2qhdYkB+9GQ+0EuYC8US0C4CZssC8fqTKLcwVDRE5uvv1i7FANFyB0lK07X6CvVeLFxp2vQJJbAn0IaJoANezArVW2P48BUhNzYBka9IZb1m8BerrnHO7eZsq1+ix4jVEX3Njo+OV845ENBfAguyL7ZAK0YynMcuHNCxuR3L3fwN5La/Gq0O0L4A62RvXRWrVCvGvVKaYl1seF3vKIqsCj7Q5pqz52u8g+kvv6Er/9/+/sAIA",
+  daily: "data:image/webp;base64,UklGRrgBAABXRUJQVlA4TKwBAAAvN4AHEN9jIG2b+Pd5IWf7NYz8OCts27aNVR5JajZtG7KmrfoG3gx4AkEAwABaQm1CIAgFMD4EITAAAAMBFAIIfnRwehCECbWY8dYmfAi3nOeF4JsGoxCINIyFHiUAbEmSTVt9bNs2r23btm3v+fujta7vfYvov9G2bVI0Zu0M/Gknk36ARKPiqv5mr0PxLok94SxcH/YpqzONntwfNCmBAL3JeSQ1UnYJq/5aEOP5Q9LQRGsySOmeV6KTQxQbbRYdXFTTAIxTH4AlqoOE7nklmWcigXbEu+eSWq1TFkA3jZXjlrgzhlbKgNEkdQOYp7pSN5wSxcD9Zt/WrZaV5fIupm+kDRnEdMItkQLLHWAF6+Tp41GbGsD9HLdEYvCt9/f4K+PZapRTsk1EdBAB2HWGxBK1wdU7luOUqIfOemkEIvUBs/jK1UxPe8sJzfJLwjS1T4LASmuRiGQag/mYvDyS6oaVKT3zsC1S5YQGfkmQugDsHkvoDjX3Sn61FO+SeCgNYGtBQhesXHK9f/BwM88tEQ3JAAzn8bRWu+mXqndMcEkYOyrik+YQ418xAA==",
+  weekly: "data:image/webp;base64,UklGRgICAABXRUJQVlA4TPUBAAAvOIAHEB45tm2btlX/gvaSnHP3fu1lL5vf/z/9lX0bkW1ljmxbmdUqX2c4AAAQTGZl27Zt27bdZdu28dm2bdu27RS5bdtQ93S+IjOEoEE2IYIHOFWXZStmDb8JGRVUnNxaFAcxiawX/xP5VDaCHjEwEPhp+XKpQ2kuw02vRPjTjav8gGUytOIZXLdahkCAkhFynmuUytAoFSOw9uYmJRk8bpp3+KF2pt3u8ogujVALwz77onxhCrVSPsLoQdWRMrXPtP3Znv/Wy68l+cTSTF1JS0MwzMPhU/PpA9daJjAL9F6GiDZQLmdwB7bWbhaS5RJ2ftxlxD2MvttmvAhanhBwVT7WTcDyyfnRDFSBJEk+JNoPpue6aB3cYCdJkMjQi3d2hIjLeYwZUZqRWTg4j4pfdaXtPrZXs9Dgo1j3kRBp6rwc1wOOyVmRppiNN7W15AyMVVWZJ5e0yatOt+jlLJvTN2FCnx2QKu6D7ZLtiimpAdx+v+nms4u8ya/7Kb8EptVr5fWN1fBHfezKuEM1Z66OHOkPSuR2JPPFOUngpUHKKzqwn04N/46/xSntTtTnJE+tztabvq9dX7P8oxIPDnhOfJWim+Sqltly2COttnawfHPkSFXVEZkTTyAZNMnDnfGmp2fDm42Zpizd6kFLMdMFJVBmIgUA"
+};
+document.querySelector(".hero-title-image").src = TITLE_IMAGES.main;
+const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
+const IMAGE_DB = "yeonun-quest-settings";
+const IMAGE_STORE = "images";
+const makeId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+const DEFAULT_TASKS = {
+  daily: ["문파 퀘스트","기사 쓰기","체포 퀘스트","거위 치료","취독산 공장"],
+  weekly: ["배타기 (4번)","월요일 시즌상점 확인","옥어패 20,000개　➜　음의선율","고양이 소원"]
+};
+function createDefaultData() {
+  return [
+    { id:"daily", title:"일일퀘", tasks:DEFAULT_TASKS.daily.map(text => ({id:makeId(),text,done:false})) },
+    { id:"weekly", title:"주간퀘", tasks:DEFAULT_TASKS.weekly.map(text => ({id:makeId(),text,done:false})) }
+  ];
+}
+
+// Read only the current unified key. Old separate keys are never imported.
+let storedAppState = {};
+try {
+  const parsed = JSON.parse(localStorage.getItem(APP_STATE_KEY));
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) storedAppState = parsed;
+} catch (error) {
+  console.warn("통합 저장 데이터 읽기 실패", error);
+}
+
+let data;
+try {
+  data = Array.isArray(storedAppState.tasks) ? storedAppState.tasks : createDefaultData();
+
+  // Keep only the current two standard sections; discard legacy section records.
+  const seenSections = new Set();
+  data = data.filter(section => {
+    if (!section || !["daily", "weekly"].includes(section.id) || seenSections.has(section.id)) return false;
+    seenSections.add(section.id);
+    return true;
+  });
+
+  // Restore a standard section if it is missing from the saved state.
+  for (const base of createDefaultData()) if (!data.some(section => section.id === base.id)) data.push(base);
+
+  // Remove duplicate task labels within each category.
+  data.forEach(section => {
+    const seenTasks = new Set();
+    section.tasks = (Array.isArray(section.tasks) ? section.tasks : []).filter(task => {
+      const key = String(task.text || "").trim();
+      if (!key || seenTasks.has(key)) return false;
+      seenTasks.add(key);
+      return true;
+    });
+  });
+} catch {
+  data = createDefaultData();
+}
+
+const appState = {
+  tasks: data,
+  imageUrl: typeof storedAppState.imageUrl === "string" ? storedAppState.imageUrl : "",
+  resetPeriods: storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
+    ? storedAppState.resetPeriods
+    : {},
+  panelTransparencyDefaultVersion: 2,
+  panelTransparency: Number.isFinite(Number(storedAppState.panelTransparency))
+    ? Math.max(0, Math.min(100, storedAppState.panelTransparencyDefaultVersion === 2
+      ? Number(storedAppState.panelTransparency)
+      : (Number(storedAppState.panelTransparency) === 15 ? 0 : Number(storedAppState.panelTransparency))))
+    : 0,
+  panelBlur: Number.isFinite(Number(storedAppState.panelBlur))
+    ? Math.max(0, Math.min(10, Number(storedAppState.panelBlur)))
+    : (storedAppState.panelBlurEnabled === false ? 0 : 10),
+  backgroundImages: Array.isArray(storedAppState.backgroundImages)
+    ? storedAppState.backgroundImages.filter(item => item && typeof item.id === "string"
+      && ((item.type === "url" && typeof item.url === "string")
+        || (item.type === "local" && typeof item.storageKey === "string")))
+      .map(item => ({...item, rotationEnabled:item.rotationEnabled !== false})).slice(0, 20)
+    : [],
+  activeBackgroundId: typeof storedAppState.activeBackgroundId === "string" ? storedAppState.activeBackgroundId : "",
+  autoBackground: storedAppState.autoBackground === true,
+  autoBackgroundManualOff: storedAppState.autoBackgroundManualOff === true,
+  backgroundInterval: [5, 10, 30, 60, 180, 300].includes(Number(storedAppState.backgroundInterval))
+    ? Number(storedAppState.backgroundInterval) : 60,
+  backgroundEffect: ["fade", "slide", "zoom", "none"].includes(storedAppState.backgroundEffect)
+    ? storedAppState.backgroundEffect : "fade",
+  backgroundDuration: storedAppState.backgroundDurationVersion === 2
+    && [1000, 2000, 3000, 4000, 5000].includes(Number(storedAppState.backgroundDuration))
+    ? Number(storedAppState.backgroundDuration) : 2000,
+  backgroundDurationVersion: 2,
+  backgroundOrder: storedAppState.backgroundOrder === "random" ? "random" : "sequential"
+};
+
+function save() {
+  appState.tasks = data;
+  localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
+}
+
+// Save the current application state under the single unified key.
+save();
+const root = document.getElementById("sections");
+const mobileSectionNav = document.getElementById("mobileSectionNav");
+let activeMobileSection = "daily";
+function updateMobileSectionTabs() {
+  mobileSectionNav.querySelectorAll("button[data-section]").forEach(tab => {
+    const selected = tab.dataset.section === activeMobileSection;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+  });
+  root.querySelectorAll(".section").forEach(card => {
+    card.classList.toggle("active", card.dataset.sectionId === activeMobileSection);
+  });
+}
+mobileSectionNav.addEventListener("click", event => {
+  const tab = event.target.closest("button[data-section]");
+  if (!tab) return;
+  activeMobileSection = tab.dataset.section;
+  updateMobileSectionTabs();
+});
+let dragged = null;
+const backgroundObjectUrls = new Map();
+let draggedBackgroundId = null;
+let backgroundDropTargetId = null;
+
+function clearBackgroundDropIndicators() {
+  const gallery = document.getElementById("backgroundGallery");
+  gallery.querySelectorAll(".background-card").forEach(card => {
+    card.classList.remove("drag-swap-target");
+  });
+  backgroundDropTargetId = null;
+}
+function findBackgroundDropTarget(clientX, clientY) {
+  const gallery = document.getElementById("backgroundGallery");
+  const cards = Array.from(gallery.querySelectorAll(".background-card"))
+    .filter(card => card.dataset.backgroundId !== draggedBackgroundId);
+  if (!cards.length) return null;
+  let target = null;
+  let closestDistance = Infinity;
+  for (const card of cards) {
+    const rect = card.getBoundingClientRect();
+    const dx = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
+    const dy = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
+    const distance = dx * dx + dy * dy;
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      target = card;
+    }
+  }
+  return target ? {id:target.dataset.backgroundId, card:target} : null;
+}
+function swapBackgroundImages(sourceId, targetId) {
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  const sourceIndex = appState.backgroundImages.findIndex(item => item.id === sourceId);
+  const targetIndex = appState.backgroundImages.findIndex(item => item.id === targetId);
+  if (sourceIndex < 0 || targetIndex < 0) return;
+  const sourceItem = appState.backgroundImages[sourceIndex];
+  appState.backgroundImages[sourceIndex] = appState.backgroundImages[targetIndex];
+  appState.backgroundImages[targetIndex] = sourceItem;
+  save();
+  renderBackgroundGallery();
+  scheduleBackgroundRotation();
+}
+const backgroundGalleryElement = document.getElementById("backgroundGallery");
+backgroundGalleryElement.addEventListener("dragover", event => {
+  if (!draggedBackgroundId) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  const target = findBackgroundDropTarget(event.clientX, event.clientY);
+  clearBackgroundDropIndicators();
+  if (!target) return;
+  backgroundDropTargetId = target.id;
+  target.card.classList.add("drag-swap-target");
+});
+backgroundGalleryElement.addEventListener("drop", event => {
+  if (!draggedBackgroundId) return;
+  event.preventDefault();
+  const sourceId = draggedBackgroundId;
+  const targetId = backgroundDropTargetId;
+  clearBackgroundDropIndicators();
+  swapBackgroundImages(sourceId, targetId);
+});
+backgroundGalleryElement.addEventListener("dragleave", event => {
+  if (backgroundGalleryElement.contains(event.relatedTarget)) return;
+  clearBackgroundDropIndicators();
+});
+const backgroundLayers = [
+  document.getElementById("backgroundLayerA"),
+  document.getElementById("backgroundLayerB")
+];
+let activeBackgroundLayer = 0;
+let backgroundTransitionTimer = null;
+let backgroundRotationTimer = null;
+let backgroundGalleryRenderId = 0;
+
+function openImageDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(IMAGE_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(IMAGE_STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function saveLocalImage(file, storageKey) {
+  const db = await openImageDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IMAGE_STORE, "readwrite");
+      tx.objectStore(IMAGE_STORE).put(file, storageKey);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("이미지 저장에 실패했습니다."));
+    });
+  } finally {
+    db.close();
+  }
+}
+async function readLocalImage(storageKey) {
+  const db = await openImageDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IMAGE_STORE, "readonly");
+      const request = tx.objectStore(IMAGE_STORE).get(storageKey);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+async function deleteSavedLocalImage(storageKey) {
+  const db = await openImageDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IMAGE_STORE, "readwrite");
+      tx.objectStore(IMAGE_STORE).delete(storageKey);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("저장된 이미지 삭제에 실패했습니다."));
+    });
+  } finally {
+    db.close();
+  }
+}
+async function getBackgroundSource(item) {
+  if (!item) return "";
+  if (item.type === "url") return item.url;
+  if (backgroundObjectUrls.has(item.id)) return backgroundObjectUrls.get(item.id);
+  const blob = await readLocalImage(item.storageKey);
+  if (!blob) return "";
+  const objectUrl = URL.createObjectURL(blob);
+  backgroundObjectUrls.set(item.id, objectUrl);
+  return objectUrl;
+}
+function setHeroImage(url, animate = false) {
+  if (!url) return;
+  const oldLayer = backgroundLayers[activeBackgroundLayer];
+  const nextIndex = 1 - activeBackgroundLayer;
+  const nextLayer = backgroundLayers[nextIndex];
+  const backgroundImage = `linear-gradient(180deg,#11191425 0%,#11191418 38%,#11191470 100%), url(${JSON.stringify(url)})`;
+  if (backgroundTransitionTimer) {
+    clearTimeout(backgroundTransitionTimer);
+    backgroundTransitionTimer = null;
+  }
+  if (!animate || !oldLayer.style.backgroundImage || appState.backgroundEffect === "none") {
+    backgroundLayers.forEach(layer => {
+      layer.style.transition = "none";
+      layer.style.opacity = "0";
+      layer.style.transform = "translateX(0) scale(1)";
+    });
+    nextLayer.style.backgroundImage = backgroundImage;
+    nextLayer.style.opacity = "1";
+    activeBackgroundLayer = nextIndex;
+    return;
+  }
+
+  const duration = appState.backgroundDuration;
+  const effect = appState.backgroundEffect;
+  nextLayer.style.transition = "none";
+  oldLayer.style.transition = "none";
+  nextLayer.style.backgroundImage = backgroundImage;
+  nextLayer.style.opacity = effect === "slide" ? "1" : "0";
+  nextLayer.style.transform = effect === "slide"
+    ? "translateX(100%) scale(1)"
+    : effect === "zoom" ? "translateX(0) scale(1.08)" : "translateX(0) scale(1)";
+  void nextLayer.offsetWidth;
+
+  if (effect === "slide") {
+    nextLayer.style.transition = `transform ${duration}ms ease`;
+    oldLayer.style.transition = `transform ${duration}ms ease`;
+    requestAnimationFrame(() => {
+      nextLayer.style.transform = "translateX(0) scale(1)";
+      oldLayer.style.transform = "translateX(-100%) scale(1)";
+    });
+  } else {
+    nextLayer.style.transition = `opacity ${duration}ms ease, transform ${duration}ms ease`;
+    oldLayer.style.transition = `opacity ${duration}ms ease`;
+    requestAnimationFrame(() => {
+      nextLayer.style.opacity = "1";
+      nextLayer.style.transform = "translateX(0) scale(1)";
+      oldLayer.style.opacity = "0";
+    });
+  }
+
+  activeBackgroundLayer = nextIndex;
+  backgroundTransitionTimer = setTimeout(() => {
+    oldLayer.style.transition = "none";
+    oldLayer.style.opacity = "0";
+    oldLayer.style.transform = "translateX(0) scale(1)";
+    oldLayer.style.backgroundImage = "";
+    nextLayer.style.transition = "none";
+    nextLayer.style.opacity = "1";
+    nextLayer.style.transform = "translateX(0) scale(1)";
+    backgroundTransitionTimer = null;
+  }, duration + 60);
+}
+function setSettingsOpen(open) {
+  const panel = document.getElementById("settingsPanel");
+  const button = document.getElementById("openSettings");
+  panel.classList.toggle("open", open);
+  button.setAttribute("aria-expanded", String(open));
+  if (!open) document.getElementById("imageUrlRow").hidden = true;
+}
+function verifyImageUrl(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = resolve;
+    image.onerror = () => reject(new Error("이미지를 불러올 수 없습니다. 이미지 주소를 확인해 주세요."));
+    image.src = url;
+  });
+}
+function setPanelTransparency(value) {
+  const transparency = Math.max(0, Math.min(100, Number(value) || 0));
+  appState.panelTransparency = transparency;
+  const panelFill = Math.max(0, 90 - transparency);
+  document.documentElement.style.setProperty("--panel-fill", panelFill + "%");
+  document.getElementById("panelTransparency").value = String(transparency);
+  document.getElementById("panelTransparencyValue").textContent = transparency + "%";
+}
+function setPanelBlur(value) {
+  const blur = Math.max(0, Math.min(10, Number(value) || 0));
+  appState.panelBlur = blur;
+  document.documentElement.style.setProperty("--panel-blur", blur + "px");
+  document.getElementById("panelBlur").value = String(blur);
+  document.getElementById("panelBlurValue").textContent = blur + "px";
+}
+function getRotationImages() {
+  return appState.backgroundImages.filter(item => item.rotationEnabled !== false);
+}
+function updateBackgroundOptionsState() {
+  const hasEnoughImages = getRotationImages().length >= 2;
+  if (!hasEnoughImages) {
+    appState.autoBackground = false;
+    appState.autoBackgroundManualOff = false;
+    stopBackgroundRotation();
+    save();
+  } else if (!appState.autoBackgroundManualOff && !appState.autoBackground) {
+    appState.autoBackground = true;
+    save();
+  }
+  const disabled = !hasEnoughImages || !appState.autoBackground;
+  const toggle = document.getElementById("autoBackground");
+  document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !hasEnoughImages);
+  document.getElementById("backgroundOptions").classList.toggle("disabled", disabled);
+  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = disabled; });
+  toggle.disabled = !hasEnoughImages;
+  toggle.checked = hasEnoughImages && appState.autoBackground;
+}
+function stopBackgroundRotation() {
+  if (backgroundRotationTimer) clearTimeout(backgroundRotationTimer);
+  backgroundRotationTimer = null;
+}
+function scheduleBackgroundRotation(preserveRemaining = false) {
+  const items = getRotationImages();
+  if (items.length < 2) {
+    stopBackgroundRotation();
+    updateBackgroundOptionsState();
+    return;
+  }
+  if (!appState.autoBackground) {
+    stopBackgroundRotation();
+    return;
+  }
+  if (preserveRemaining && backgroundRotationTimer) return;
+  stopBackgroundRotation();
+  backgroundRotationTimer = setTimeout(async () => {
+    backgroundRotationTimer = null;
+    const currentIndex = items.findIndex(item => item.id === appState.activeBackgroundId);
+    let nextItem;
+    if (appState.backgroundOrder === "random") {
+      const choices = items.filter(item => item.id !== appState.activeBackgroundId);
+      nextItem = choices[Math.floor(Math.random() * choices.length)];
+    } else if (currentIndex >= 0) {
+      nextItem = items[(currentIndex + 1) % items.length];
+    } else {
+      const allItems = appState.backgroundImages;
+      const activeIndex = allItems.findIndex(item => item.id === appState.activeBackgroundId);
+      for (let offset = 1; offset <= allItems.length; offset++) {
+        const candidate = allItems[(Math.max(-1, activeIndex) + offset) % allItems.length];
+        if (candidate && candidate.rotationEnabled !== false) {
+          nextItem = candidate;
+          break;
+        }
+      }
+    }
+    if (nextItem) {
+      await selectBackgroundImage(nextItem.id, true);
+      if (!backgroundRotationTimer) scheduleBackgroundRotation();
+    } else {
+      scheduleBackgroundRotation();
+    }
+  }, appState.backgroundInterval * 1000);
+}
+async function toggleBackgroundImageRotation(id) {
+  const item = appState.backgroundImages.find(entry => entry.id === id);
+  if (!item) return;
+  const wasEnabled = item.rotationEnabled !== false;
+  if (wasEnabled && getRotationImages().length <= 1) return;
+
+  item.rotationEnabled = !wasEnabled;
+  const enabledImages = getRotationImages();
+  updateBackgroundOptionsState();
+  save();
+
+  if (!item.rotationEnabled && appState.activeBackgroundId === id) {
+    const allItems = appState.backgroundImages;
+    const itemIndex = allItems.findIndex(entry => entry.id === id);
+    let nextItem = null;
+    for (let offset = 1; offset <= allItems.length; offset++) {
+      const candidate = allItems[(itemIndex + offset) % allItems.length];
+      if (candidate && candidate.rotationEnabled !== false) {
+        nextItem = candidate;
+        break;
+      }
+    }
+    nextItem = nextItem || enabledImages[0];
+    if (nextItem) await selectBackgroundImage(nextItem.id, true);
+    else scheduleBackgroundRotation();
+  } else {
+    scheduleBackgroundRotation();
+    await renderBackgroundGallery();
+  }
+}
+async function selectBackgroundImage(id, animate = true) {
+  const item = appState.backgroundImages.find(entry => entry.id === id);
+  if (!item) return;
+  let source = "";
+  try { source = await getBackgroundSource(item); }
+  catch (error) { console.warn("배경 이미지 읽기 실패", error); }
+  if (!source) {
+    alert("이미지를 불러올 수 없습니다. 해당 이미지를 다시 등록해 주세요.");
+    return;
+  }
+  appState.activeBackgroundId = item.id;
+  appState.imageUrl = item.type === "url" ? item.url : "";
+  save();
+  setHeroImage(source, animate);
+  renderBackgroundGallery();
+  scheduleBackgroundRotation();
+}
+function createBackgroundIcon(type) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  svg.setAttribute("class", "background-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+
+  const addPath = d => {
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  };
+  const addCircle = (cx, cy, r) => {
+    const circle = document.createElementNS(namespace, "circle");
+    circle.setAttribute("cx", cx);
+    circle.setAttribute("cy", cy);
+    circle.setAttribute("r", r);
+    svg.append(circle);
+  };
+
+  if (type === "eye") {
+    addPath("M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z");
+    addCircle(12, 12, 3);
+  } else if (type === "eye-off") {
+    addPath("M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.7 15.7 0 0 1-3.1 4.1M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.1 0 2.1-.2 3-.5");
+  } else if (type === "trash") {
+    addPath("M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6");
+  }
+  return svg;
+}
+async function renderBackgroundGallery() {
+  const gallery = document.getElementById("backgroundGallery");
+  const renderId = ++backgroundGalleryRenderId;
+  const cards = await Promise.all(appState.backgroundImages.map(async item => {
+    let source = "";
+    try { source = await getBackgroundSource(item); }
+    catch (error) { console.warn("배경 썸네일 읽기 실패", error); }
+    const card = document.createElement("div");
+    card.className = "background-card" + (item.id === appState.activeBackgroundId ? " selected" : "");
+    card.draggable = true;
+    card.dataset.backgroundId = item.id;
+    const select = document.createElement("button");
+    select.type = "button";
+    select.className = "background-select";
+    select.setAttribute("aria-label", item.name + " 배경 선택");
+    const preview = document.createElement("img");
+    preview.alt = "";
+    preview.loading = "lazy";
+    if (source) preview.src = source;
+    const meta = document.createElement("span");
+    meta.className = "background-meta";
+    const name = document.createElement("span");
+    name.className = "background-name";
+    name.textContent = item.name;
+    meta.append(name);
+    if (item.id === appState.activeBackgroundId) {
+      const current = document.createElement("span");
+      current.className = "background-current";
+      current.textContent = "현재";
+      meta.append(current);
+    }
+    select.append(preview, meta);
+    select.addEventListener("click", () => selectBackgroundImage(item.id, true));
+    card.append(select);
+    card.addEventListener("dragstart", event => {
+      if (event.target.closest(".background-remove, .background-toggle")) {
+        event.preventDefault();
+        return;
+      }
+      draggedBackgroundId = item.id;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", item.id);
+      requestAnimationFrame(() => card.classList.add("dragging"));
+    });
+    card.addEventListener("dragend", () => {
+      draggedBackgroundId = null;
+      clearBackgroundDropIndicators();
+      gallery.querySelectorAll(".background-card").forEach(element => element.classList.remove("dragging"));
+    });
+    const enabledCount = getRotationImages().length;
+    const rotationToggle = document.createElement("button");
+    rotationToggle.type = "button";
+    rotationToggle.className = "background-toggle" + (item.rotationEnabled === false ? " is-disabled" : "");
+    rotationToggle.append(createBackgroundIcon(item.rotationEnabled === false ? "eye-off" : "eye"));
+    const isLastEnabledImage = item.rotationEnabled !== false && enabledCount <= 1;
+    rotationToggle.classList.toggle("is-locked", isLastEnabledImage);
+    rotationToggle.setAttribute("aria-disabled", String(isLastEnabledImage));
+    rotationToggle.title = isLastEnabledImage
+      ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
+      : (item.rotationEnabled === false ? "이미지 활성화" : "이미지 비활성화");
+    rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 이미지 활성화" : " 이미지 비활성화"));
+    rotationToggle.addEventListener("click", () => toggleBackgroundImageRotation(item.id));
+    card.append(rotationToggle);
+    if (!item.builtin) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "background-remove";
+      remove.append(createBackgroundIcon("trash"));
+      remove.title = "배경 이미지 삭제";
+      remove.setAttribute("aria-label", item.name + " 삭제");
+      remove.addEventListener("click", () => removeBackgroundImage(item.id));
+      card.append(remove);
+    }
+    return card;
+  }));
+  if (renderId !== backgroundGalleryRenderId) return;
+  gallery.replaceChildren();
+  if (!cards.length) {
+    const empty = document.createElement("div");
+    empty.className = "background-empty";
+    empty.textContent = "등록된 배경 이미지가 없습니다.";
+    gallery.append(empty);
+  } else {
+    gallery.append(...cards);
+  }
+  updateBackgroundOptionsState();
+}
+async function removeBackgroundImage(id) {
+  const item = appState.backgroundImages.find(entry => entry.id === id);
+  if (!item || item.builtin) return;
+  const removesLastEnabledImage = item.rotationEnabled !== false && getRotationImages().length <= 1;
+  const removesCurrentImage = appState.activeBackgroundId === id;
+  try {
+    if (item.type === "local") await deleteSavedLocalImage(item.storageKey);
+  } catch (error) {
+    alert("이미지 삭제에 실패했습니다.");
+    return;
+  }
+  const cachedUrl = backgroundObjectUrls.get(item.id);
+  if (cachedUrl) URL.revokeObjectURL(cachedUrl);
+  backgroundObjectUrls.delete(item.id);
+  appState.backgroundImages = appState.backgroundImages.filter(entry => entry.id !== id);
+
+  let fallback = null;
+  if (removesLastEnabledImage) {
+    fallback = appState.backgroundImages.find(entry => entry.builtin && entry.id === "default")
+      || appState.backgroundImages.find(entry => entry.builtin)
+      || appState.backgroundImages[0];
+    if (fallback) fallback.rotationEnabled = true;
+  } else if (removesCurrentImage) {
+    fallback = getRotationImages()[0] || appState.backgroundImages.find(entry => entry.builtin) || appState.backgroundImages[0];
+    if (fallback && getRotationImages().length === 0) fallback.rotationEnabled = true;
+  }
+
+  if (fallback && (removesLastEnabledImage || removesCurrentImage)) {
+    appState.activeBackgroundId = fallback.id;
+    try {
+      const source = await getBackgroundSource(fallback);
+      appState.imageUrl = fallback.type === "url" ? fallback.url : "";
+      setHeroImage(source || DEFAULT_IMAGE, true);
+    } catch (error) {
+      console.warn("대체 배경 이미지 표시 실패", error);
+      appState.imageUrl = fallback.type === "url" ? fallback.url : "";
+      setHeroImage(DEFAULT_IMAGE, true);
+    }
+  }
+  updateBackgroundOptionsState();
+  save();
+  await renderBackgroundGallery();
+  scheduleBackgroundRotation();
+}
+async function initializeHeroImage() {
+  if (!appState.backgroundImages.some(item => item.builtin && item.id === "default")) {
+    appState.backgroundImages = appState.backgroundImages.slice(0, 19);
+    appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true});
+  }
+  const hasUserImage = appState.backgroundImages.some(item => !item.builtin);
+  if (!hasUserImage) {
+    try {
+      const legacyBlob = await readLocalImage("main");
+      if (legacyBlob && appState.backgroundImages.length < 20) {
+        appState.backgroundImages.push({id:"legacy-main",name:"기존 로컬 배경",type:"local",storageKey:"main"});
+      } else if (appState.imageUrl && appState.imageUrl !== DEFAULT_IMAGE && appState.backgroundImages.length < 20) {
+        appState.backgroundImages.push({id:"legacy-url",name:"기존 웹 배경",type:"url",url:appState.imageUrl});
+      }
+    } catch (error) {
+      console.warn("기존 배경 이미지 확인 실패", error);
+    }
+  }
+  if (!getRotationImages().length) {
+    const fallback = appState.backgroundImages.find(item => item.builtin && item.id === "default")
+      || appState.backgroundImages.find(item => item.builtin);
+    if (fallback) fallback.rotationEnabled = true;
+  }
+  if (!appState.backgroundImages.some(item => item.id === appState.activeBackgroundId)) {
+    appState.activeBackgroundId = getRotationImages().find(item => !item.builtin)?.id
+      || getRotationImages()[0]?.id || "default";
+  }
+  setPanelTransparency(appState.panelTransparency);
+  setPanelBlur(appState.panelBlur);
+  document.getElementById("backgroundInterval").value = String(appState.backgroundInterval);
+  document.getElementById("backgroundEffect").value = appState.backgroundEffect;
+  document.getElementById("backgroundDuration").value = String(appState.backgroundDuration);
+  document.getElementById("backgroundOrder").value = appState.backgroundOrder;
+  updateBackgroundOptionsState();
+  const active = appState.backgroundImages.find(item => item.id === appState.activeBackgroundId);
+  let source = "";
+  try { source = await getBackgroundSource(active); }
+  catch (error) { console.warn("기본 배경 이미지 초기화 실패", error); }
+  setHeroImage(source || DEFAULT_IMAGE, false);
+  save();
+  await renderBackgroundGallery();
+  scheduleBackgroundRotation();
+}
+document.getElementById("openSettings").addEventListener("click", () => {
+  setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
+});
+document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
+document.getElementById("panelTransparency").addEventListener("input", event => {
+  setPanelTransparency(event.target.value);
+  save();
+});
+document.getElementById("panelBlur").addEventListener("input", event => {
+  setPanelBlur(event.target.value);
+  save();
+});
+document.getElementById("openUrlInput").addEventListener("click", () => {
+  const row = document.getElementById("imageUrlRow");
+  row.hidden = !row.hidden;
+  if (!row.hidden) document.getElementById("imageUrl").focus();
+});
+document.getElementById("imageUrl").addEventListener("keydown", event => {
+  if (event.key === "Enter") document.getElementById("applyUrl").click();
+});
+document.getElementById("applyUrl").addEventListener("click", async () => {
+  const url = document.getElementById("imageUrl").value.trim();
+  if (!/^https?:\/\//i.test(url)) {
+    alert("http:// 또는 https://로 시작하는 이미지 주소를 입력해 주세요.");
+    return;
+  }
+  const existing = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
+  if (existing) {
+    document.getElementById("imageUrl").value = "";
+    document.getElementById("imageUrlRow").hidden = true;
+    return;
+  }
+  if (appState.backgroundImages.length >= 20) {
+    alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
+    return;
+  }
+  try {
+    await verifyImageUrl(url);
+    if (appState.backgroundImages.length >= 20) {
+      alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
+      return;
+    }
+    const duplicate = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
+    if (!duplicate) {
+      const item = {id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url,rotationEnabled:true};
+      appState.backgroundImages.push(item);
+      updateBackgroundOptionsState();
+      save();
+      await renderBackgroundGallery();
+      scheduleBackgroundRotation(true);
+    }
+    document.getElementById("imageUrl").value = "";
+    document.getElementById("imageUrlRow").hidden = true;
+  } catch (error) {
+    alert(error.message || "이미지를 등록하지 못했습니다.");
+  }
+});
+document.getElementById("imageFile").addEventListener("change", async event => {
+  const files = Array.from(event.target.files || []).filter(file => file.type.startsWith("image/"));
+  if (!files.length) {
+    if (event.target.files && event.target.files.length) alert("이미지 파일을 선택해 주세요.");
+    event.target.value = "";
+    return;
+  }
+  const allowed = Math.max(0, 20 - appState.backgroundImages.length);
+  if (!allowed) {
+    alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
+    event.target.value = "";
+    return;
+  }
+  let lastAddedId = "";
+  let failed = 0;
+  let skipped = files.length - Math.min(files.length, allowed);
+  for (const file of files.slice(0, allowed)) {
+    if (appState.backgroundImages.length >= 20) {
+      skipped++;
+      continue;
+    }
+    const id = makeId();
+    const storageKey = "background:" + id;
+    try {
+      await saveLocalImage(file, storageKey);
+      appState.backgroundImages.push({id,name:file.name || "로컬 배경 이미지",type:"local",storageKey,rotationEnabled:true});
+      lastAddedId = id;
+    } catch (error) {
+      failed++;
+      console.warn("배경 이미지 저장 실패", error);
+    }
+  }
+  if (lastAddedId) {
+    updateBackgroundOptionsState();
+    save();
+    await renderBackgroundGallery();
+    scheduleBackgroundRotation(true);
+  }
+  if (failed || skipped) alert(`${failed}개 이미지 저장 실패, ${skipped}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
+  event.target.value = "";
+});
+document.getElementById("autoBackground").addEventListener("change", event => {
+  if (getRotationImages().length < 2) {
+    appState.autoBackground = false;
+    appState.autoBackgroundManualOff = false;
+    updateBackgroundOptionsState();
+    save();
+    stopBackgroundRotation();
+    return;
+  }
+  appState.autoBackground = event.target.checked;
+  appState.autoBackgroundManualOff = !event.target.checked;
+  updateBackgroundOptionsState();
+  save();
+  scheduleBackgroundRotation();
+});
+document.getElementById("backgroundInterval").addEventListener("change", event => {
+  appState.backgroundInterval = Number(event.target.value);
+  save();
+  scheduleBackgroundRotation();
+});
+document.getElementById("backgroundEffect").addEventListener("change", event => {
+  appState.backgroundEffect = event.target.value;
+  save();
+});
+document.getElementById("backgroundDuration").addEventListener("change", event => {
+  appState.backgroundDuration = Number(event.target.value);
+  save();
+});
+document.getElementById("backgroundOrder").addEventListener("change", event => {
+  appState.backgroundOrder = event.target.value;
+  save();
+  scheduleBackgroundRotation();
+});
+initializeHeroImage();
+
+function getNextResetDate(sectionId, now = new Date()) {
+  const nextReset = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 6, 0, 0, 0);
+  if (sectionId === "daily") {
+    if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
+    return nextReset;
+  }
+
+  const daysUntilMonday = (8 - now.getDay()) % 7;
+  nextReset.setDate(nextReset.getDate() + daysUntilMonday);
+  if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 7);
+  return nextReset;
+}
+function formatNextResetDate(sectionId, now = new Date()) {
+  const nextReset = getNextResetDate(sectionId, now);
+  return `${nextReset.getMonth() + 1}월 ${nextReset.getDate()}일`;
+}
+
+function render() {
+  root.replaceChildren();
+  let total = 0, completed = 0;
+  data.forEach(section => {
+    const card = document.createElement("section");
+    card.className = "section";
+    card.dataset.sectionId = section.id;
+    card.id = "section-" + section.id;
+    card.setAttribute("role", "tabpanel");
+    const head = document.createElement("div"); head.className = "section-head";
+    const titleGroup = document.createElement("div"); titleGroup.className = "section-title-group";
+    const heading = document.createElement("h2");
+    const headingImage = document.createElement("img");
+    headingImage.className = "section-title-image";
+    headingImage.alt = section.title;
+    headingImage.src = section.id === "daily" ? TITLE_IMAGES.daily : TITLE_IMAGES.weekly;
+    heading.append(headingImage);
+    const resetNotice = document.createElement("span");
+    resetNotice.className = "reset-notice";
+    resetNotice.textContent = `${formatNextResetDate(section.id)} 6시에 초기화 됨`;
+    const doneCount = section.tasks.filter(t => t.done).length;
+    const sectionPercent = section.tasks.length ? Math.round(doneCount / section.tasks.length * 100) : 0;
+    const sectionProgress = document.createElement("div"); sectionProgress.className = "section-progress";
+    sectionProgress.setAttribute("role", "img");
+    sectionProgress.setAttribute("aria-label", `${section.title} 진행률 ${sectionPercent}%`);
+    const progressTrack = document.createElement("span"); progressTrack.className = "section-progress-track";
+    const progressFill = document.createElement("span"); progressFill.className = "section-progress-fill";
+    progressFill.style.width = sectionPercent + "%";
+    progressTrack.append(progressFill);
+    const progressValue = document.createElement("span"); progressValue.className = "section-progress-value";
+    progressValue.textContent = sectionPercent + "%";
+    sectionProgress.append(progressTrack, progressValue);
+    titleGroup.append(heading, resetNotice, sectionProgress);
+    const count = document.createElement("span"); count.className = "count";
+    count.textContent = `${doneCount} / ${section.tasks.length} 완료`;
+    head.append(titleGroup,count); card.append(head);
+    const list = document.createElement("ul");
+    if (!section.tasks.length) { const empty = document.createElement("li"); empty.className="empty"; empty.textContent="등록된 퀘스트가 없습니다."; list.append(empty); }
+    section.tasks.forEach(task => {
+      total++; if (task.done) completed++;
+      const li = document.createElement("li"); li.dataset.id = task.id; li.draggable = false;
+      if (task.done) li.classList.add("done");
+      const handle = document.createElement("span"); handle.className="handle"; handle.textContent="⠿"; handle.title="길게 눌러 드래그해서 순서 변경";
+      const check = document.createElement("input"); check.type="checkbox"; check.className="check"; check.checked=task.done; check.setAttribute("aria-label",task.text+" 완료");
+      check.addEventListener("change",()=>{task.done=check.checked;save();render();});
+      const label = document.createElement("span"); label.className="task"; label.textContent=task.text;
+      const toggleTask = ()=>{
+        task.done=!task.done;
+        save();
+        render();
+      };
+      label.style.cursor="pointer";
+      const del = document.createElement("button"); del.className="delete"; del.type="button"; del.textContent="×"; del.title="퀘스트 삭제"; del.setAttribute("aria-label",task.text+" 삭제");
+      del.addEventListener("click",()=>{section.tasks=section.tasks.filter(t=>t.id!==task.id);save();render();});
+      li.append(handle,check,label,del); list.append(li);
+      let dragHoldTimer = null;
+      let dragReady = false;
+      let suppressClick = false;
+      li.addEventListener("pointerdown",e=>{
+        if(e.button !== 0 || e.target.closest(".delete") || e.target.closest(".check")) return;
+        dragReady = false;
+        dragHoldTimer = setTimeout(()=>{
+          dragReady = true;
+          li.draggable = true;
+          li.classList.add("drag-ready");
+        },25);
+      });
+      const cancelDragHold = ()=>{
+        if(dragHoldTimer) clearTimeout(dragHoldTimer);
+        dragHoldTimer=null;
+      };
+      li.addEventListener("pointerup",cancelDragHold);
+      li.addEventListener("pointercancel",cancelDragHold);
+      li.addEventListener("click",e=>{
+        if(e.target.closest(".delete") || e.target.closest(".check") || li.classList.contains("dragging")) return;
+        if(suppressClick){suppressClick=false;e.preventDefault();return;}
+        toggleTask();
+      });
+      li.addEventListener("dragstart",e=>{
+        if(!dragReady){e.preventDefault();return;}
+        suppressClick = true;
+        dragged={sectionId:section.id,taskId:task.id};
+        e.dataTransfer.effectAllowed="move";
+        li.classList.remove("drag-ready");
+        li.classList.add("dragging");
+      });
+      li.addEventListener("dragend",()=>{
+        dragged=null;dragReady=false;li.draggable=false;
+        li.classList.remove("drag-ready","dragging");
+        list.querySelectorAll("li").forEach(el=>el.classList.remove("over"));
+      });
+      li.addEventListener("dragover",e=>{if(!dragged||dragged.sectionId!==section.id||dragged.taskId===task.id)return;e.preventDefault();li.classList.add("over");});
+      li.addEventListener("dragleave",()=>li.classList.remove("over"));
+      li.addEventListener("drop",e=>{
+        e.preventDefault();li.classList.remove("over");
+        if(!dragged||dragged.sectionId!==section.id)return;
+        const from=section.tasks.findIndex(t=>t.id===dragged.taskId),to=section.tasks.findIndex(t=>t.id===task.id);
+        if(from<0||to<0)return;
+        const [moved]=section.tasks.splice(from,1);section.tasks.splice(to,0,moved);save();render();
+      });
+    });
+    card.append(list); root.append(card);
+  });
+  updateMobileSectionTabs();
+  document.querySelector("#progress").innerHTML=`전체 진행 현황 <strong>${completed} / ${total}</strong> 완료`;
+}
+
+function formatLocalDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+function getResetPeriodKey(sectionId, now = new Date()) {
+  const boundary = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 6, 0, 0, 0);
+  if (sectionId === "daily") {
+    if (now < boundary) boundary.setDate(boundary.getDate() - 1);
+  } else {
+    const daysSinceMonday = (boundary.getDay() + 6) % 7;
+    boundary.setDate(boundary.getDate() - daysSinceMonday);
+    if (now < boundary) boundary.setDate(boundary.getDate() - 7);
+  }
+  return formatLocalDate(boundary);
+}
+function checkScheduledResets(updateView = true) {
+  const resetState = appState.resetPeriods || {};
+  const now = new Date();
+  let changed = false;
+  for (const sectionId of ["daily", "weekly"]) {
+    const currentPeriod = getResetPeriodKey(sectionId, now);
+    if (Object.prototype.hasOwnProperty.call(resetState, sectionId)) {
+      if (resetState[sectionId] !== currentPeriod) {
+        const section = data.find(item => item.id === sectionId);
+        if (section) section.tasks.forEach(task => { task.done = false; });
+        changed = true;
+      }
+    }
+    resetState[sectionId] = currentPeriod;
+  }
+  appState.resetPeriods = resetState;
+  save();
+  if (changed) {
+    save();
+    if (updateView) render();
+  }
+}
+let resetCheckTimer = null;
+function scheduleDailyResetCheck() {
+  if (resetCheckTimer) clearTimeout(resetCheckTimer);
+  const now = new Date();
+  const nextReset = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 6, 0, 0, 0);
+  if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
+  resetCheckTimer = setTimeout(() => {
+    checkScheduledResets();
+    scheduleDailyResetCheck();
+  }, Math.max(1, nextReset.getTime() - now.getTime()));
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkScheduledResets();
+});
+window.addEventListener("focus", () => checkScheduledResets());
+
+const addForm=document.getElementById("addForm");
+document.getElementById("toggleAdd").addEventListener("click",()=>{
+  addForm.classList.toggle("open");
+  if(addForm.classList.contains("open")) document.getElementById("newTask").focus();
+});
+addForm.addEventListener("submit",e=>{
+  e.preventDefault();
+  const input=document.getElementById("newTask"),text=input.value.trim();
+  if(!text)return;
+  const section=data.find(s=>s.id===document.getElementById("newCategory").value);
+  if(!section)return;
+  section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";input.focus();
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 모두 최초 기본값으로 되돌릴까요?"))return;
+  data = createDefaultData();
+  save();
+  render();
+});
+checkScheduledResets(false);
+render();
+scheduleDailyResetCheck();
+</script>
+</body>
+</html>
