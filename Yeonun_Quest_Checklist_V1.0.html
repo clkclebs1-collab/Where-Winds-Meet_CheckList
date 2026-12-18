@@ -176,9 +176,12 @@
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
   .section-head h2 { display:flex; align-items:center; line-height:1; }
   .section-title-image { display:block; width:auto; height:1.65em; }
-  .quest-title-black .section-title-image { filter:brightness(0); }
-  .quest-title-black .section,
-  .quest-title-black .section * { color:#000 !important; }
+  .quest-title-emphasis .section-title-image,
+  .quest-title-black-bold .section-title-image { filter:brightness(0); }
+  .quest-title-emphasis .section,
+  .quest-title-emphasis .section * { color:#000 !important; }
+  .quest-title-black-bold .section,
+  .quest-title-black-bold .section * { color:#000 !important; font-weight:700 !important; }
   .setting-select-row { display:grid; gap:5px; margin-top:13px; color:var(--muted); font-size:11px; }
   .setting-select-row select { min-height:36px; padding:7px 9px; font-size:12px; }
   .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
@@ -332,11 +335,16 @@
           <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">15%</output>
         </div>
         <input class="setting-range" id="panelTransparency" type="range" min="0" max="100" step="5" value="15">
-        <label class="setting-switch"><input id="panelBlurEnabled" type="checkbox" checked> 블러 효과 사용</label>
+        <div class="setting-value-row">
+          <label for="panelBlur">블러 강도</label>
+          <output class="setting-value" id="panelBlurValue" for="panelBlur">10px</output>
+        </div>
+        <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
         <label class="setting-select-row">일일퀘/주간퀘 글씨색
           <select id="questTitleColor">
             <option value="default">기본</option>
-            <option value="black">검정</option>
+            <option value="emphasis">강조</option>
+            <option value="black-bold">검정 + 볼드체</option>
           </select>
         </label>
       </section>
@@ -494,8 +502,12 @@ const appState = {
   panelTransparency: Number.isFinite(Number(storedAppState.panelTransparency))
     ? Math.max(0, Math.min(100, Number(storedAppState.panelTransparency)))
     : 15,
-  panelBlurEnabled: storedAppState.panelBlurEnabled !== false,
-  questTitleColor: storedAppState.questTitleColor === "black" ? "black" : "default",
+  panelBlur: Number.isFinite(Number(storedAppState.panelBlur))
+    ? Math.max(0, Math.min(10, Number(storedAppState.panelBlur)))
+    : (storedAppState.panelBlurEnabled === false ? 0 : 10),
+  questTitleColor: storedAppState.questTitleColor === "emphasis" || storedAppState.questTitleColor === "black-bold"
+    ? storedAppState.questTitleColor
+    : (storedAppState.questTitleColor === "black" ? "emphasis" : "default"),
   backgroundImages: Array.isArray(storedAppState.backgroundImages)
     ? storedAppState.backgroundImages.filter(item => item && typeof item.id === "string"
       && ((item.type === "url" && typeof item.url === "string")
@@ -759,21 +771,32 @@ function setPanelTransparency(value) {
   document.getElementById("panelTransparency").value = String(transparency);
   document.getElementById("panelTransparencyValue").textContent = transparency + "%";
 }
-function setPanelBlurEnabled(enabled) {
-  appState.panelBlurEnabled = enabled === true;
-  document.documentElement.style.setProperty("--panel-blur", appState.panelBlurEnabled ? "10px" : "0px");
-  document.getElementById("panelBlurEnabled").checked = appState.panelBlurEnabled;
+function setPanelBlur(value) {
+  const blur = Math.max(0, Math.min(10, Number(value) || 0));
+  appState.panelBlur = blur;
+  document.documentElement.style.setProperty("--panel-blur", blur + "px");
+  document.getElementById("panelBlur").value = String(blur);
+  document.getElementById("panelBlurValue").textContent = blur + "px";
 }
 function setQuestTitleColor(value) {
-  appState.questTitleColor = value === "black" ? "black" : "default";
-  document.documentElement.classList.toggle("quest-title-black", appState.questTitleColor === "black");
+  appState.questTitleColor = value === "emphasis" || value === "black-bold" ? value : "default";
+  document.documentElement.classList.toggle("quest-title-emphasis", appState.questTitleColor === "emphasis");
+  document.documentElement.classList.toggle("quest-title-black-bold", appState.questTitleColor === "black-bold");
   document.getElementById("questTitleColor").value = appState.questTitleColor;
 }
 function updateBackgroundOptionsState() {
-  const disabled = !appState.autoBackground;
+  const hasEnoughImages = appState.backgroundImages.length >= 2;
+  if (!hasEnoughImages && appState.autoBackground) {
+    appState.autoBackground = false;
+    stopBackgroundRotation();
+    save();
+  }
+  const disabled = !hasEnoughImages || !appState.autoBackground;
+  const toggle = document.getElementById("autoBackground");
   document.getElementById("backgroundOptions").classList.toggle("disabled", disabled);
   document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = disabled; });
-  document.getElementById("autoBackground").checked = appState.autoBackground;
+  toggle.disabled = !hasEnoughImages;
+  toggle.checked = hasEnoughImages && appState.autoBackground;
 }
 function stopBackgroundRotation() {
   if (backgroundRotationTimer) clearTimeout(backgroundRotationTimer);
@@ -781,7 +804,12 @@ function stopBackgroundRotation() {
 }
 function scheduleBackgroundRotation() {
   stopBackgroundRotation();
-  if (!appState.autoBackground || appState.backgroundImages.length < 2) return;
+  if (appState.backgroundImages.length < 2) {
+    appState.autoBackground = false;
+    updateBackgroundOptionsState();
+    return;
+  }
+  if (!appState.autoBackground) return;
   backgroundRotationTimer = setTimeout(async () => {
     backgroundRotationTimer = null;
     const items = appState.backgroundImages;
@@ -889,6 +917,7 @@ async function renderBackgroundGallery() {
   } else {
     gallery.append(...cards);
   }
+  updateBackgroundOptionsState();
 }
 async function removeBackgroundImage(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
@@ -904,6 +933,7 @@ async function removeBackgroundImage(id) {
   if (cachedUrl) URL.revokeObjectURL(cachedUrl);
   backgroundObjectUrls.delete(item.id);
   appState.backgroundImages = appState.backgroundImages.filter(entry => entry.id !== id);
+  updateBackgroundOptionsState();
   if (appState.activeBackgroundId === id) {
     const fallback = appState.backgroundImages.find(entry => entry.builtin) || appState.backgroundImages[0];
     appState.activeBackgroundId = fallback ? fallback.id : "";
@@ -939,7 +969,7 @@ async function initializeHeroImage() {
     appState.activeBackgroundId = appState.backgroundImages.find(item => !item.builtin)?.id || "default";
   }
   setPanelTransparency(appState.panelTransparency);
-  setPanelBlurEnabled(appState.panelBlurEnabled);
+  setPanelBlur(appState.panelBlur);
   setQuestTitleColor(appState.questTitleColor);
   document.getElementById("backgroundInterval").value = String(appState.backgroundInterval);
   document.getElementById("backgroundEffect").value = appState.backgroundEffect;
@@ -963,8 +993,8 @@ document.getElementById("panelTransparency").addEventListener("input", event => 
   setPanelTransparency(event.target.value);
   save();
 });
-document.getElementById("panelBlurEnabled").addEventListener("change", event => {
-  setPanelBlurEnabled(event.target.checked);
+document.getElementById("panelBlur").addEventListener("input", event => {
+  setPanelBlur(event.target.value);
   save();
 });
 document.getElementById("questTitleColor").addEventListener("change", event => {
@@ -1061,6 +1091,13 @@ document.getElementById("resetImage").addEventListener("click", () => {
   selectBackgroundImage("default", true);
 });
 document.getElementById("autoBackground").addEventListener("change", event => {
+  if (appState.backgroundImages.length < 2) {
+    appState.autoBackground = false;
+    updateBackgroundOptionsState();
+    save();
+    stopBackgroundRotation();
+    return;
+  }
   appState.autoBackground = event.target.checked;
   updateBackgroundOptionsState();
   save();
