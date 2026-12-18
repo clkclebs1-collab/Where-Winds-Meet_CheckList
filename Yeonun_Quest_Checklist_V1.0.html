@@ -688,6 +688,7 @@ function scheduleBackgroundRotation() {
   stopBackgroundRotation();
   if (!appState.autoBackground || appState.backgroundImages.length < 2) return;
   backgroundRotationTimer = setTimeout(async () => {
+    backgroundRotationTimer = null;
     const items = appState.backgroundImages;
     const currentIndex = Math.max(0, items.findIndex(item => item.id === appState.activeBackgroundId));
     let nextItem;
@@ -697,8 +698,12 @@ function scheduleBackgroundRotation() {
     } else {
       nextItem = items[(currentIndex + 1) % items.length];
     }
-    if (nextItem) await selectBackgroundImage(nextItem.id, true);
-    else scheduleBackgroundRotation();
+    if (nextItem) {
+      await selectBackgroundImage(nextItem.id, true);
+      if (!backgroundRotationTimer) scheduleBackgroundRotation();
+    } else {
+      scheduleBackgroundRotation();
+    }
   }, appState.backgroundInterval * 1000);
 }
 async function selectBackgroundImage(id, animate = true) {
