@@ -109,7 +109,11 @@
   .background-meta { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:7px 8px; font-size:10px; }
   .background-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .background-current { flex:0 0 auto; color:var(--accent-bright); font-size:9px; font-weight:800; }
-  .background-remove { position:absolute; top:5px; right:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:1px solid #ffffff70; border-radius:6px; background:#100c08c9; color:#fff; font-size:17px; line-height:1; }
+  .background-toggle,.background-remove { position:absolute; top:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:1px solid #ffffff70; border-radius:6px; background:#100c08c9; color:#fff; line-height:1; }
+  .background-toggle { right:35px; font-size:15px; }
+  .background-toggle.is-disabled { color:#b9b9b9; }
+  .background-toggle:disabled { opacity:.38; cursor:not-allowed; }
+  .background-remove { right:5px; font-size:17px; }
   .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
   .setting-switch { display:flex; align-items:center; gap:9px; margin-bottom:12px; color:var(--ink); font-size:12px; font-weight:700; cursor:pointer; }
   .setting-switch input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
@@ -497,7 +501,8 @@ const appState = {
   backgroundImages: Array.isArray(storedAppState.backgroundImages)
     ? storedAppState.backgroundImages.filter(item => item && typeof item.id === "string"
       && ((item.type === "url" && typeof item.url === "string")
-        || (item.type === "local" && typeof item.storageKey === "string"))).slice(0, 20)
+        || (item.type === "local" && typeof item.storageKey === "string")))
+      .map(item => ({...item, rotationEnabled:item.rotationEnabled !== false})).slice(0, 20)
     : [],
   activeBackgroundId: typeof storedAppState.activeBackgroundId === "string" ? storedAppState.activeBackgroundId : "",
   autoBackground: storedAppState.autoBackground === true,
@@ -765,8 +770,11 @@ function setPanelBlur(value) {
   document.getElementById("panelBlur").value = String(blur);
   document.getElementById("panelBlurValue").textContent = blur + "px";
 }
+function getRotationImages() {
+  return appState.backgroundImages.filter(item => item.rotationEnabled !== false);
+}
 function updateBackgroundOptionsState() {
-  const hasEnoughImages = appState.backgroundImages.length >= 2;
+  const hasEnoughImages = getRotationImages().length >= 2;
   if (!hasEnoughImages) {
     appState.autoBackground = false;
     appState.autoBackgroundManualOff = false;
@@ -789,9 +797,9 @@ function stopBackgroundRotation() {
   backgroundRotationTimer = null;
 }
 function scheduleBackgroundRotation(preserveRemaining = false) {
-  if (appState.backgroundImages.length < 2) {
+  const items = getRotationImages();
+  if (items.length < 2) {
     stopBackgroundRotation();
-    appState.autoBackground = false;
     updateBackgroundOptionsState();
     return;
   }
@@ -803,14 +811,23 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
   stopBackgroundRotation();
   backgroundRotationTimer = setTimeout(async () => {
     backgroundRotationTimer = null;
-    const items = appState.backgroundImages;
-    const currentIndex = Math.max(0, items.findIndex(item => item.id === appState.activeBackgroundId));
+    const currentIndex = items.findIndex(item => item.id === appState.activeBackgroundId);
     let nextItem;
     if (appState.backgroundOrder === "random") {
       const choices = items.filter(item => item.id !== appState.activeBackgroundId);
       nextItem = choices[Math.floor(Math.random() * choices.length)];
-    } else {
+    } else if (currentIndex >= 0) {
       nextItem = items[(currentIndex + 1) % items.length];
+    } else {
+      const allItems = appState.backgroundImages;
+      const activeIndex = allItems.findIndex(item => item.id === appState.activeBackgroundId);
+      for (let offset = 1; offset <= allItems.length; offset++) {
+        const candidate = allItems[(Math.max(-1, activeIndex) + offset) % allItems.length];
+        if (candidate && candidate.rotationEnabled !== false) {
+          nextItem = candidate;
+          break;
+        }
+      }
     }
     if (nextItem) {
       await selectBackgroundImage(nextItem.id, true);
@@ -819,6 +836,36 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
       scheduleBackgroundRotation();
     }
   }, appState.backgroundInterval * 1000);
+}
+async function toggleBackgroundImageRotation(id) {
+  const item = appState.backgroundImages.find(entry => entry.id === id);
+  if (!item) return;
+  const wasEnabled = item.rotationEnabled !== false;
+  if (wasEnabled && getRotationImages().length <= 1) return;
+
+  item.rotationEnabled = !wasEnabled;
+  const enabledImages = getRotationImages();
+  updateBackgroundOptionsState();
+  save();
+
+  if (!item.rotationEnabled && appState.activeBackgroundId === id) {
+    const allItems = appState.backgroundImages;
+    const itemIndex = allItems.findIndex(entry => entry.id === id);
+    let nextItem = null;
+    for (let offset = 1; offset <= allItems.length; offset++) {
+      const candidate = allItems[(itemIndex + offset) % allItems.length];
+      if (candidate && candidate.rotationEnabled !== false) {
+        nextItem = candidate;
+        break;
+      }
+    }
+    nextItem = nextItem || enabledImages[0];
+    if (nextItem) await selectBackgroundImage(nextItem.id, true);
+    else scheduleBackgroundRotation();
+  } else {
+    scheduleBackgroundRotation();
+    await renderBackgroundGallery();
+  }
 }
 async function selectBackgroundImage(id, animate = true) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
@@ -872,7 +919,7 @@ async function renderBackgroundGallery() {
     select.addEventListener("click", () => selectBackgroundImage(item.id, true));
     card.append(select);
     card.addEventListener("dragstart", event => {
-      if (event.target.closest(".background-remove")) {
+      if (event.target.closest(".background-remove, .background-toggle")) {
         event.preventDefault();
         return;
       }
@@ -886,6 +933,18 @@ async function renderBackgroundGallery() {
       clearBackgroundDropIndicators();
       gallery.querySelectorAll(".background-card").forEach(element => element.classList.remove("dragging"));
     });
+    const enabledCount = getRotationImages().length;
+    const rotationToggle = document.createElement("button");
+    rotationToggle.type = "button";
+    rotationToggle.className = "background-toggle" + (item.rotationEnabled === false ? " is-disabled" : "");
+    rotationToggle.textContent = item.rotationEnabled === false ? "○" : "◉";
+    rotationToggle.disabled = item.rotationEnabled !== false && enabledCount <= 1;
+    rotationToggle.title = rotationToggle.disabled
+      ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
+      : (item.rotationEnabled === false ? "자동 전환 활성화" : "자동 전환 비활성화");
+    rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 자동 전환 활성화" : " 자동 전환 비활성화"));
+    rotationToggle.addEventListener("click", () => toggleBackgroundImageRotation(item.id));
+    card.append(rotationToggle);
     if (!item.builtin) {
       const remove = document.createElement("button");
       remove.type = "button";
@@ -913,6 +972,8 @@ async function renderBackgroundGallery() {
 async function removeBackgroundImage(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
   if (!item || item.builtin) return;
+  const removesLastEnabledImage = item.rotationEnabled !== false && getRotationImages().length <= 1;
+  const removesCurrentImage = appState.activeBackgroundId === id;
   try {
     if (item.type === "local") await deleteSavedLocalImage(item.storageKey);
   } catch (error) {
@@ -923,24 +984,39 @@ async function removeBackgroundImage(id) {
   if (cachedUrl) URL.revokeObjectURL(cachedUrl);
   backgroundObjectUrls.delete(item.id);
   appState.backgroundImages = appState.backgroundImages.filter(entry => entry.id !== id);
-  updateBackgroundOptionsState();
-  if (appState.activeBackgroundId === id) {
-    const fallback = appState.backgroundImages.find(entry => entry.builtin) || appState.backgroundImages[0];
-    appState.activeBackgroundId = fallback ? fallback.id : "";
-    if (fallback) {
+
+  let fallback = null;
+  if (removesLastEnabledImage) {
+    fallback = appState.backgroundImages.find(entry => entry.builtin && entry.id === "default")
+      || appState.backgroundImages.find(entry => entry.builtin)
+      || appState.backgroundImages[0];
+    if (fallback) fallback.rotationEnabled = true;
+  } else if (removesCurrentImage) {
+    fallback = getRotationImages()[0] || appState.backgroundImages.find(entry => entry.builtin) || appState.backgroundImages[0];
+    if (fallback && getRotationImages().length === 0) fallback.rotationEnabled = true;
+  }
+
+  if (fallback && (removesLastEnabledImage || removesCurrentImage)) {
+    appState.activeBackgroundId = fallback.id;
+    try {
       const source = await getBackgroundSource(fallback);
       appState.imageUrl = fallback.type === "url" ? fallback.url : "";
-      setHeroImage(source, true);
+      setHeroImage(source || DEFAULT_IMAGE, true);
+    } catch (error) {
+      console.warn("대체 배경 이미지 표시 실패", error);
+      appState.imageUrl = fallback.type === "url" ? fallback.url : "";
+      setHeroImage(DEFAULT_IMAGE, true);
     }
   }
+  updateBackgroundOptionsState();
   save();
-  renderBackgroundGallery();
+  await renderBackgroundGallery();
   scheduleBackgroundRotation();
 }
 async function initializeHeroImage() {
   if (!appState.backgroundImages.some(item => item.builtin && item.id === "default")) {
     appState.backgroundImages = appState.backgroundImages.slice(0, 19);
-    appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true});
+    appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true});
   }
   const hasUserImage = appState.backgroundImages.some(item => !item.builtin);
   if (!hasUserImage) {
@@ -955,8 +1031,14 @@ async function initializeHeroImage() {
       console.warn("기존 배경 이미지 확인 실패", error);
     }
   }
+  if (!getRotationImages().length) {
+    const fallback = appState.backgroundImages.find(item => item.builtin && item.id === "default")
+      || appState.backgroundImages.find(item => item.builtin);
+    if (fallback) fallback.rotationEnabled = true;
+  }
   if (!appState.backgroundImages.some(item => item.id === appState.activeBackgroundId)) {
-    appState.activeBackgroundId = appState.backgroundImages.find(item => !item.builtin)?.id || "default";
+    appState.activeBackgroundId = getRotationImages().find(item => !item.builtin)?.id
+      || getRotationImages()[0]?.id || "default";
   }
   setPanelTransparency(appState.panelTransparency);
   setPanelBlur(appState.panelBlur);
@@ -1018,7 +1100,7 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
     }
     const duplicate = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
     if (!duplicate) {
-      const item = {id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url};
+      const item = {id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url,rotationEnabled:true};
       appState.backgroundImages.push(item);
       updateBackgroundOptionsState();
       save();
@@ -1056,7 +1138,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     const storageKey = "background:" + id;
     try {
       await saveLocalImage(file, storageKey);
-      appState.backgroundImages.push({id,name:file.name || "로컬 배경 이미지",type:"local",storageKey});
+      appState.backgroundImages.push({id,name:file.name || "로컬 배경 이미지",type:"local",storageKey,rotationEnabled:true});
       lastAddedId = id;
     } catch (error) {
       failed++;
@@ -1073,7 +1155,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
   event.target.value = "";
 });
 document.getElementById("autoBackground").addEventListener("change", event => {
-  if (appState.backgroundImages.length < 2) {
+  if (getRotationImages().length < 2) {
     appState.autoBackground = false;
     appState.autoBackgroundManualOff = false;
     updateBackgroundOptionsState();
