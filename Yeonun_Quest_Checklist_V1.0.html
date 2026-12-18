@@ -102,7 +102,9 @@
   .background-card:active { cursor:grabbing; }
   .background-card.dragging { opacity:.42; }
   .background-card.drag-over-before { outline:2px solid var(--accent); outline-offset:-2px; box-shadow:inset 4px 0 0 var(--accent); }
-  .background-card.drag-over-after { outline:2px solid var(--accent); outline-offset:-2px; box-shadow:inset -4px 0 0 var(--accent); }
+  .background-card.drag-over-after { outline:3px solid var(--accent); outline-offset:-3px; box-shadow:inset -7px 0 0 var(--accent); }
+  .background-card.drag-over-before { outline-width:3px; outline-offset:-3px; box-shadow:inset 7px 0 0 var(--accent); }
+  .background-gallery:has(.background-card.dragging) { background:color-mix(in srgb,var(--accent) 7%,transparent); }
   .background-card.selected { border-color:var(--accent-bright); box-shadow:0 0 0 1px var(--accent-bright); }
   .background-select { display:block; width:100%; padding:0; border:0; background:transparent; color:var(--ink); text-align:left; }
   .background-select img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#100c08; }
@@ -332,7 +334,6 @@
           <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">15%</output>
         </div>
         <input class="setting-range" id="panelTransparency" type="range" min="0" max="100" step="5" value="15">
-        <p class="setting-description">전체 진행 현황과 일일/주간 퀘스트 패널에만 적용돼.</p>
         <label class="setting-select-row">일일퀘/주간퀘 글씨색
           <select id="questTitleColor">
             <option value="default">기본</option>
@@ -361,12 +362,12 @@
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
             <select id="backgroundInterval">
+              <option value="5">5초마다</option>
+              <option value="10">10초마다</option>
               <option value="30">30초마다</option>
-              <option value="60">1분마다</option>
+              <option value="60" selected>1분마다</option>
               <option value="180">3분마다</option>
-              <option value="300" selected>5분마다</option>
-              <option value="600">10분마다</option>
-              <option value="1800">30분마다</option>
+              <option value="300">5분마다</option>
             </select>
           </label>
           <label class="background-option">재생 순서
@@ -393,7 +394,6 @@
             </select>
           </label>
         </div>
-        <p class="setting-description">이미지가 2장 이상일 때 선택한 간격으로 자동 전환해.</p>
       </section>
     </div>
   </section>
@@ -503,8 +503,8 @@ const appState = {
     : [],
   activeBackgroundId: typeof storedAppState.activeBackgroundId === "string" ? storedAppState.activeBackgroundId : "",
   autoBackground: storedAppState.autoBackground === true,
-  backgroundInterval: [30, 60, 180, 300, 600, 1800].includes(Number(storedAppState.backgroundInterval))
-    ? Number(storedAppState.backgroundInterval) : 300,
+  backgroundInterval: [5, 10, 30, 60, 180, 300].includes(Number(storedAppState.backgroundInterval))
+    ? Number(storedAppState.backgroundInterval) : 60,
   backgroundEffect: ["fade", "slide", "zoom", "none"].includes(storedAppState.backgroundEffect)
     ? storedAppState.backgroundEffect : "fade",
   backgroundDuration: storedAppState.backgroundDurationVersion === 2
@@ -573,10 +573,13 @@ function findBackgroundDropTarget(clientX, clientY) {
   }
   if (!target) return null;
   const rect = target.getBoundingClientRect();
-  const normalizedX = (clientX - (rect.left + rect.width / 2)) / Math.max(1, rect.width / 2);
-  const normalizedY = (clientY - (rect.top + rect.height / 2)) / Math.max(1, rect.height / 2);
-  const horizontalEdge = Math.abs(normalizedX) >= Math.abs(normalizedY);
-  const after = horizontalEdge ? normalizedX >= 0 : normalizedY >= 0;
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const horizontalDistance = Math.abs(clientX - centerX) / Math.max(1, rect.width);
+  const verticalDistance = Math.abs(clientY - centerY) / Math.max(1, rect.height);
+  const after = horizontalDistance >= verticalDistance
+    ? clientX >= centerX
+    : clientY >= centerY;
   return {id:target.dataset.backgroundId, after, card:target};
 }
 function moveBackgroundImage(sourceId, targetId, insertAfter) {
@@ -767,7 +770,7 @@ function verifyImageUrl(url) {
 function setPanelTransparency(value) {
   const transparency = Math.max(0, Math.min(100, Number(value) || 0));
   appState.panelTransparency = transparency;
-  const panelFill = Math.max(0, 90 - transparency);
+  const panelFill = 100 - transparency;
   document.documentElement.style.setProperty("--panel-fill", panelFill + "%");
   document.getElementById("panelTransparency").value = String(transparency);
   document.getElementById("panelTransparencyValue").textContent = transparency + "%";
