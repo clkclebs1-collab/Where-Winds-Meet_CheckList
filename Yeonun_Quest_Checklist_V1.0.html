@@ -344,8 +344,8 @@
       <button class="settings-close" id="closeSettings" type="button" aria-label="설정 확인">확인</button>
     </div>
     <div class="settings-grid">
-      <section class="settings-card" aria-label="UI 패널 투명도 설정">
-        <h3 class="settings-card-title">UI 패널 투명도</h3>
+      <section class="settings-card" aria-label="패널 투명도 설정">
+        <h3 class="settings-card-title">패널 투명도 설정</h3>
         <div class="setting-value-row">
           <label for="panelTransparency">패널 투명도</label>
           <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">0%</output>
@@ -371,8 +371,8 @@
         <div class="background-gallery" id="backgroundGallery" aria-label="등록된 배경 이미지"></div>
       </section>
 
-      <section class="settings-card" aria-label="배경 자동 전환 설정">
-        <h3 class="settings-card-title">배경 자동 전환</h3>
+      <section class="settings-card" aria-label="배경 전환 설정">
+        <h3 class="settings-card-title">배경 전환 설정</h3>
         <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
@@ -991,8 +991,8 @@ async function renderBackgroundGallery() {
     rotationToggle.setAttribute("aria-disabled", String(isLastEnabledImage));
     rotationToggle.title = isLastEnabledImage
       ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
-      : (item.rotationEnabled === false ? "자동 전환 활성화" : "자동 전환 비활성화");
-    rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 자동 전환 활성화" : " 자동 전환 비활성화"));
+      : (item.rotationEnabled === false ? "이미지 활성화" : "이미지 비활성화");
+    rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 이미지 활성화" : " 이미지 비활성화"));
     rotationToggle.addEventListener("click", () => toggleBackgroundImageRotation(item.id));
     card.append(rotationToggle);
     if (!item.builtin) {
