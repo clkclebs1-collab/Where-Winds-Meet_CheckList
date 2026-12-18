@@ -112,20 +112,8 @@
   .background-toggle,.background-remove { position:absolute; top:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:0; border-radius:0; background:transparent; color:#fff; cursor:pointer; }
   .background-toggle { left:5px; }
   .background-toggle.is-disabled { color:#c2c2c2; }
-  .background-toggle.is-locked,
-  .background-toggle.is-locked:hover {
-    opacity:1 !important;
-    color:#fff !important;
-    filter:none !important;
-    cursor:not-allowed;
-  }
-  .background-toggle.is-locked .background-icon {
-    opacity:1 !important;
-    stroke:#fff !important;
-    filter:none !important;
-  }
   .background-remove { right:5px; }
-  .background-toggle:hover:not(:disabled),.background-remove:hover { color:var(--accent-bright); }
+  .background-toggle:hover:not(.is-locked),.background-remove:hover { color:var(--accent-bright); }
   .background-toggle.is-locked:hover { color:#fff; }
   .background-remove:hover { color:#ff8585; }
   .background-icon { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000b); }
@@ -984,20 +972,9 @@ async function renderBackgroundGallery() {
     rotationToggle.type = "button";
     rotationToggle.className = "background-toggle" + (item.rotationEnabled === false ? " is-disabled" : "");
     rotationToggle.append(createBackgroundIcon(item.rotationEnabled === false ? "eye-off" : "eye"));
-    const isLastEnabledImage = item.rotationEnabled !== false && enabledCount === 1;
+    const isLastEnabledImage = item.rotationEnabled !== false && enabledCount <= 1;
     rotationToggle.classList.toggle("is-locked", isLastEnabledImage);
-    rotationToggle.disabled = false;
     rotationToggle.setAttribute("aria-disabled", String(isLastEnabledImage));
-    if (isLastEnabledImage) {
-      rotationToggle.style.opacity = "1";
-      rotationToggle.style.color = "#fff";
-      const eyeIcon = rotationToggle.querySelector(".background-icon");
-      if (eyeIcon) {
-        eyeIcon.style.opacity = "1";
-        eyeIcon.style.stroke = "#fff";
-        eyeIcon.style.filter = "none";
-      }
-    }
     rotationToggle.title = isLastEnabledImage
       ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
       : (item.rotationEnabled === false ? "자동 전환 활성화" : "자동 전환 비활성화");
