@@ -181,10 +181,16 @@
     transition:border-color .2s,box-shadow .2s;
   }
   input[type=text]:focus,select:focus { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent); }
+  .add-actions { display:flex; align-items:stretch; gap:8px; }
   .add-submit {
     border:1px solid var(--accent); border-radius:8px; padding:0 18px;
     background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
   }
+  .add-cancel {
+    border:1px solid var(--line); border-radius:8px; padding:0 16px;
+    background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:700;
+  }
+  .add-cancel:hover { border-color:var(--accent); color:var(--accent-bright); }
   .columns { display:grid; grid-template-columns:1fr 1fr; gap:17px; align-items:start; }
   .section {
     position:relative; min-width:0; padding:0 21px 14px; overflow:hidden;
@@ -296,7 +302,8 @@
     }
     .add-panel { grid-template-columns:1fr; gap:9px; padding:12px; }
     .add-panel input,.add-panel select { min-height:44px; }
-    .add-submit { grid-column:auto; min-height:44px; padding:10px; }
+    .add-actions { justify-content:flex-end; }
+    .add-actions button { min-height:44px; padding:10px 18px; }
     .columns { grid-template-columns:minmax(0,1fr); gap:10px; }
     .section { display:none; padding:0 14px 10px; border-radius:8px; }
     .section.active { display:block; }
@@ -353,7 +360,7 @@
   <section class="settings-panel" id="settingsPanel" aria-label="화면 설정">
     <div class="settings-header">
       <h2 class="settings-title">화면 설정</h2>
-      <button class="settings-close" id="closeSettings" type="button" aria-label="설정 확인">확인</button>
+      <button class="settings-close" id="closeSettings" type="button" aria-label="화면 설정 닫기">닫기</button>
     </div>
     <div class="settings-grid">
       <section class="settings-card" aria-label="패널 투명도 설정">
@@ -442,7 +449,10 @@
       <option value="daily">일일퀘</option>
       <option value="weekly">주간퀘</option>
     </select>
-    <button class="add-main" type="submit">추가</button>
+    <div class="add-actions">
+      <button class="add-main" type="submit">추가</button>
+      <button class="add-cancel" id="closeAdd" type="button">닫기</button>
+    </div>
   </form>
 
   <nav class="mobile-section-nav" id="mobileSectionNav" role="tablist" aria-label="퀘스트 분류 선택">
@@ -1455,13 +1465,17 @@ document.getElementById("toggleAdd").addEventListener("click",()=>{
   addForm.classList.toggle("open");
   if(addForm.classList.contains("open")) document.getElementById("newTask").focus();
 });
+document.getElementById("closeAdd").addEventListener("click",()=>{
+  addForm.classList.remove("open");
+  document.getElementById("newTask").value="";
+});
 addForm.addEventListener("submit",e=>{
   e.preventDefault();
   const input=document.getElementById("newTask"),text=input.value.trim();
   if(!text)return;
   const section=data.find(s=>s.id===document.getElementById("newCategory").value);
   if(!section)return;
-  section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";input.focus();
+  section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";addForm.classList.remove("open");
 });
 document.getElementById("reset").addEventListener("click",()=>{
   if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 모두 최초 기본값으로 되돌릴까요?"))return;
