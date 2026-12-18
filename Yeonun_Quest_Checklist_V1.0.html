@@ -112,9 +112,10 @@
   .background-toggle,.background-remove { position:absolute; top:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:0; border-radius:0; background:transparent; color:#fff; cursor:pointer; }
   .background-toggle { left:5px; }
   .background-toggle.is-disabled { color:#c2c2c2; }
-  .background-toggle:disabled { opacity:1; color:#fff; cursor:not-allowed; }
+  .background-toggle.is-locked { opacity:1; color:#fff; cursor:not-allowed; }
   .background-remove { right:5px; }
   .background-toggle:hover:not(:disabled),.background-remove:hover { color:var(--accent-bright); }
+  .background-toggle.is-locked:hover { color:#fff; }
   .background-remove:hover { color:#ff8585; }
   .background-icon { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000b); }
   .background-toggle:focus-visible,.background-remove:focus-visible { outline:2px solid var(--accent-bright); outline-offset:1px; }
@@ -972,8 +973,10 @@ async function renderBackgroundGallery() {
     rotationToggle.type = "button";
     rotationToggle.className = "background-toggle" + (item.rotationEnabled === false ? " is-disabled" : "");
     rotationToggle.append(createBackgroundIcon(item.rotationEnabled === false ? "eye-off" : "eye"));
-    rotationToggle.disabled = item.rotationEnabled !== false && enabledCount <= 1;
-    rotationToggle.title = rotationToggle.disabled
+    const isLastEnabledImage = item.rotationEnabled !== false && enabledCount <= 1;
+    rotationToggle.classList.toggle("is-locked", isLastEnabledImage);
+    rotationToggle.setAttribute("aria-disabled", String(isLastEnabledImage));
+    rotationToggle.title = isLastEnabledImage
       ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
       : (item.rotationEnabled === false ? "자동 전환 활성화" : "자동 전환 비활성화");
     rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 자동 전환 활성화" : " 자동 전환 비활성화"));
