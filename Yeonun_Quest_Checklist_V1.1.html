@@ -49,15 +49,19 @@
   .hero-collapse-button:hover { color:var(--accent-bright); }
   .hero-collapse-icon {
     display:block; width:18px; height:18px; fill:none; stroke:currentColor;
-    stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s;
+    stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
   }
-  .hero.collapsed .hero-collapse-icon { transform:rotate(180deg); }
+  .hero-collapse-icon path { transition:opacity .12s ease; }
+  .hero-collapse-icon .icon-down { opacity:0; }
+  .hero.collapsed .hero-collapse-icon .icon-up { opacity:0; }
+  .hero.collapsed .hero-collapse-icon .icon-down { opacity:1; }
   .hero.collapsed { min-height:66px; align-items:center; }
   .hero.collapsed::after { inset:8px; }
   .hero.collapsed .hero-topbar {
     top:0; left:0; right:0; bottom:0; min-height:0; padding:0 76px 0 38px;
   }
   .hero.collapsed .hero-copy { display:none; }
+  .hero.collapsed .settings-button { top:13px; }
   .hero.collapsed + .settings-panel.open { margin-top:186px; }
   .hero::before { content:""; position:absolute; z-index:-1; inset:0; background:var(--hero-shade); }
   .hero::after {
@@ -277,6 +281,7 @@
     .hero-copy { width:100%; padding:68px 66px 21px 18px; }
     .hero.collapsed { min-height:62px; }
     .hero.collapsed .hero-topbar { padding:0 62px 0 18px; }
+    .hero.collapsed .settings-button { top:9px; }
     .hero.collapsed + .settings-panel.open { margin-top:138px; }
     h1 { font-size:clamp(27px,8vw,38px); line-height:1.35; }
     .hero-title-image { height:1.35em; }
@@ -361,7 +366,10 @@
       <div class="eyebrow">WHERE WINDS MEET</div>
       <button class="hero-collapse-button" id="toggleHero" type="button"
         aria-label="상단 패널 접기" aria-expanded="true" title="상단 패널 접기">
-        <svg class="hero-collapse-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10 8 5.5 12.5 10"/></svg>
+        <svg class="hero-collapse-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path class="icon-up" d="M3.5 10 8 5.5 12.5 10"/>
+          <path class="icon-down" d="M3.5 6 8 10.5 12.5 6"/>
+        </svg>
       </button>
     </div>
     <button class="settings-button" id="openSettings" type="button" aria-label="화면 설정" aria-expanded="false" title="화면 설정">⚙</button>
