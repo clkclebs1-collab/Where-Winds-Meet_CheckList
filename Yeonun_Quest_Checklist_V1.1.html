@@ -65,7 +65,7 @@
   .hero.collapsed + .settings-panel.open { margin-top:186px; }
   .hero::before { content:""; position:absolute; z-index:-1; inset:0; background:var(--hero-shade); }
   .hero.use-panel-settings { backdrop-filter:blur(var(--hero-panel-blur,0px)); -webkit-backdrop-filter:blur(var(--hero-panel-blur,0px)); }
-  .hero.use-panel-settings::before { background:linear-gradient(115deg,#111914 0%,#111914 58%,#111914 100%); opacity:calc(var(--hero-panel-fill,0%) / 90); }
+  .hero.use-panel-settings::before { background:linear-gradient(115deg,#111914 0%,#111914 58%,#111914 100%); opacity:var(--hero-panel-opacity,0); }
   .hero::after {
     content:""; position:absolute; z-index:-1; inset:12px; border:1px solid #ffffff30;
     border-radius:2px; pointer-events:none;
@@ -846,7 +846,7 @@ function applyHeroPanelSettings() {
   if (!hero) return;
   hero.classList.toggle("use-panel-settings", appState.includeHeroPanel);
   document.getElementById("includeHeroPanel").checked = appState.includeHeroPanel;
-  document.documentElement.style.setProperty("--hero-panel-fill", appState.includeHeroPanel ? (Math.max(0, 90 - appState.panelTransparency) + "%") : "0%");
+  document.documentElement.style.setProperty("--hero-panel-opacity", appState.includeHeroPanel ? String(Math.max(0, 90 - appState.panelTransparency) / 90) : "0");
   document.documentElement.style.setProperty("--hero-panel-blur", appState.includeHeroPanel ? (appState.panelBlur + "px") : "0px");
 }
 function getRotationImages() {
