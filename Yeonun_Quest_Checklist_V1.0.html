@@ -789,14 +789,19 @@ function stopBackgroundRotation() {
   if (backgroundRotationTimer) clearTimeout(backgroundRotationTimer);
   backgroundRotationTimer = null;
 }
-function scheduleBackgroundRotation() {
-  stopBackgroundRotation();
+function scheduleBackgroundRotation(preserveRemaining = false) {
   if (appState.backgroundImages.length < 2) {
+    stopBackgroundRotation();
     appState.autoBackground = false;
     updateBackgroundOptionsState();
     return;
   }
-  if (!appState.autoBackground) return;
+  if (!appState.autoBackground) {
+    stopBackgroundRotation();
+    return;
+  }
+  if (preserveRemaining && backgroundRotationTimer) return;
+  stopBackgroundRotation();
   backgroundRotationTimer = setTimeout(async () => {
     backgroundRotationTimer = null;
     const items = appState.backgroundImages;
@@ -1020,7 +1025,7 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
       updateBackgroundOptionsState();
       save();
       await renderBackgroundGallery();
-      scheduleBackgroundRotation();
+      scheduleBackgroundRotation(true);
     }
     document.getElementById("imageUrl").value = "";
     document.getElementById("imageUrlRow").hidden = true;
@@ -1064,7 +1069,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     updateBackgroundOptionsState();
     save();
     await renderBackgroundGallery();
-    scheduleBackgroundRotation();
+    scheduleBackgroundRotation(true);
   }
   if (failed || skipped) alert(`${failed}개 이미지 저장 실패, ${skipped}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
   event.target.value = "";
