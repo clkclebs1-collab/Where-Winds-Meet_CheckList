@@ -765,8 +765,11 @@ function setPanelBlur(value) {
   document.getElementById("panelBlur").value = String(blur);
   document.getElementById("panelBlurValue").textContent = blur + "px";
 }
-function updateBackgroundOptionsState() {
+function updateBackgroundOptionsState(previousImageCount = null) {
   const hasEnoughImages = appState.backgroundImages.length >= 2;
+  if (previousImageCount !== null && previousImageCount < 2 && hasEnoughImages) {
+    appState.autoBackground = true;
+  }
   if (!hasEnoughImages && appState.autoBackground) {
     appState.autoBackground = false;
     stopBackgroundRotation();
@@ -1013,8 +1016,10 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
     if (duplicate) {
       await selectBackgroundImage(duplicate.id, true);
     } else {
+      const previousImageCount = appState.backgroundImages.length;
       const item = {id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url};
       appState.backgroundImages.push(item);
+      updateBackgroundOptionsState(previousImageCount);
       save();
       await selectBackgroundImage(item.id, true);
     }
@@ -1037,6 +1042,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     event.target.value = "";
     return;
   }
+  const previousImageCount = appState.backgroundImages.length;
   let lastAddedId = "";
   let failed = 0;
   let skipped = files.length - Math.min(files.length, allowed);
@@ -1057,6 +1063,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     }
   }
   if (lastAddedId) {
+    updateBackgroundOptionsState(previousImageCount);
     save();
     await selectBackgroundImage(lastAddedId, true);
     renderBackgroundGallery();
