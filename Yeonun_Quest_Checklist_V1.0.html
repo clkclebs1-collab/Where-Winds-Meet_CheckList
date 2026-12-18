@@ -770,7 +770,7 @@ function verifyImageUrl(url) {
 function setPanelTransparency(value) {
   const transparency = Math.max(0, Math.min(100, Number(value) || 0));
   appState.panelTransparency = transparency;
-  const panelFill = 100 - transparency;
+  const panelFill = Math.max(0, 90 - transparency);
   document.documentElement.style.setProperty("--panel-fill", panelFill + "%");
   document.getElementById("panelTransparency").value = String(transparency);
   document.getElementById("panelTransparencyValue").textContent = transparency + "%";
