@@ -502,6 +502,7 @@ const appState = {
     : [],
   activeBackgroundId: typeof storedAppState.activeBackgroundId === "string" ? storedAppState.activeBackgroundId : "",
   autoBackground: storedAppState.autoBackground === true,
+  autoBackgroundManualOff: storedAppState.autoBackgroundManualOff === true,
   backgroundInterval: [5, 10, 30, 60, 180, 300].includes(Number(storedAppState.backgroundInterval))
     ? Number(storedAppState.backgroundInterval) : 60,
   backgroundEffect: ["fade", "slide", "zoom", "none"].includes(storedAppState.backgroundEffect)
@@ -765,14 +766,15 @@ function setPanelBlur(value) {
   document.getElementById("panelBlur").value = String(blur);
   document.getElementById("panelBlurValue").textContent = blur + "px";
 }
-function updateBackgroundOptionsState(previousImageCount = null) {
+function updateBackgroundOptionsState() {
   const hasEnoughImages = appState.backgroundImages.length >= 2;
-  if (previousImageCount !== null && previousImageCount < 2 && hasEnoughImages) {
-    appState.autoBackground = true;
-  }
-  if (!hasEnoughImages && appState.autoBackground) {
+  if (!hasEnoughImages) {
     appState.autoBackground = false;
+    appState.autoBackgroundManualOff = false;
     stopBackgroundRotation();
+    save();
+  } else if (!appState.autoBackgroundManualOff && !appState.autoBackground) {
+    appState.autoBackground = true;
     save();
   }
   const disabled = !hasEnoughImages || !appState.autoBackground;
@@ -997,7 +999,6 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
   }
   const existing = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
   if (existing) {
-    await selectBackgroundImage(existing.id, true);
     document.getElementById("imageUrl").value = "";
     document.getElementById("imageUrlRow").hidden = true;
     return;
@@ -1013,15 +1014,13 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
       return;
     }
     const duplicate = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
-    if (duplicate) {
-      await selectBackgroundImage(duplicate.id, true);
-    } else {
-      const previousImageCount = appState.backgroundImages.length;
+    if (!duplicate) {
       const item = {id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url};
       appState.backgroundImages.push(item);
-      updateBackgroundOptionsState(previousImageCount);
+      updateBackgroundOptionsState();
       save();
-      await selectBackgroundImage(item.id, true);
+      await renderBackgroundGallery();
+      scheduleBackgroundRotation();
     }
     document.getElementById("imageUrl").value = "";
     document.getElementById("imageUrlRow").hidden = true;
@@ -1042,7 +1041,6 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     event.target.value = "";
     return;
   }
-  const previousImageCount = appState.backgroundImages.length;
   let lastAddedId = "";
   let failed = 0;
   let skipped = files.length - Math.min(files.length, allowed);
@@ -1063,10 +1061,10 @@ document.getElementById("imageFile").addEventListener("change", async event => {
     }
   }
   if (lastAddedId) {
-    updateBackgroundOptionsState(previousImageCount);
+    updateBackgroundOptionsState();
     save();
-    await selectBackgroundImage(lastAddedId, true);
-    renderBackgroundGallery();
+    await renderBackgroundGallery();
+    scheduleBackgroundRotation();
   }
   if (failed || skipped) alert(`${failed}개 이미지 저장 실패, ${skipped}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
   event.target.value = "";
@@ -1077,12 +1075,14 @@ document.getElementById("resetImage").addEventListener("click", () => {
 document.getElementById("autoBackground").addEventListener("change", event => {
   if (appState.backgroundImages.length < 2) {
     appState.autoBackground = false;
+    appState.autoBackgroundManualOff = false;
     updateBackgroundOptionsState();
     save();
     stopBackgroundRotation();
     return;
   }
   appState.autoBackground = event.target.checked;
+  appState.autoBackgroundManualOff = !event.target.checked;
   updateBackgroundOptionsState();
   save();
   scheduleBackgroundRotation();
