@@ -10,7 +10,7 @@
     --page:#17110d; --surface:#261c14; --surface-raised:#302216;
     --line:#614a31; --line-soft:#f5dfbd18; --ink:#f2e5ce; --muted:#b6a184;
     --accent:#d7aa57; --accent-bright:#f0d18b; --accent-ink:#2c1c0d; --done:#9a8a72;
-    --card-shadow:0 18px 48px #0007; --control:#1d150f; --panel-fill:75%;
+    --card-shadow:0 18px 48px #0007; --control:#1d150f; --panel-fill:75%; --settings-fill:75%;
     --hero-shade:linear-gradient(90deg,#17110df0 0%,#17110d9c 48%,#17110d20 100%),linear-gradient(0deg,#17110dbb,transparent 72%);
     --card-sheen:linear-gradient(145deg,#ffffff0a,transparent 48%);
   }
@@ -61,7 +61,7 @@
 
   .settings-panel {
     display:none; margin:14px 0 0; padding:20px 22px; border:1px solid var(--line);
-    border-radius:13px; background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent);
+    border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
     box-shadow:var(--card-shadow);
   }
   .settings-panel.open { display:block; }
@@ -77,7 +77,7 @@
   }
   .settings-card {
     min-width:0; padding:15px; border:1px solid var(--line-soft); border-radius:10px;
-    background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent);
+    background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
   }
   .settings-card-title { margin:0 0 13px; font-size:13px; font-weight:800; letter-spacing:.02em; }
   .setting-value-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
@@ -139,7 +139,7 @@
   .add-panel {
     display:none; grid-template-columns:minmax(0,1fr) 170px auto; gap:9px;
     padding:15px; margin:0 0 16px; border:1px solid var(--line);
-    border-radius:11px; background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent); box-shadow:0 8px 24px #0001;
+    border-radius:11px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); box-shadow:0 8px 24px #0001;
   }
   .add-panel.open { display:grid; }
   input[type=text],select {
@@ -176,6 +176,9 @@
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
   .section-head h2 { display:flex; align-items:center; line-height:1; }
   .section-title-image { display:block; width:auto; height:1.65em; }
+  .quest-title-black .section-title-image { filter:brightness(0); }
+  .setting-select-row { display:grid; gap:5px; margin-top:13px; color:var(--muted); font-size:11px; }
+  .setting-select-row select { min-height:36px; padding:7px 9px; font-size:12px; }
   .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
   .reset-notice { color:#c5b69f; font-size:12px; font-weight:500; letter-spacing:0; white-space:nowrap; }
   .section-progress { display:flex; align-items:center; gap:7px; }
@@ -253,7 +256,7 @@
     }
     .mobile-section-nav button {
       min-width:0; min-height:44px; border:1px solid var(--line); border-radius:8px;
-      background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent); color:var(--muted);
+      background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); color:var(--muted);
       font-size:13px; font-weight:700;
     }
     .mobile-section-nav button.active {
@@ -327,7 +330,13 @@
           <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">15%</output>
         </div>
         <input class="setting-range" id="panelTransparency" type="range" min="0" max="100" step="5" value="15">
-        <p class="setting-description">퀘스트 카드, 진행 현황, 입력창, 설정 패널의 배경 투명도를 조절해. 글자와 버튼은 선명도를 유지해.</p>
+        <p class="setting-description">전체 진행 현황과 일일/주간 퀘스트 패널에만 적용돼.</p>
+        <label class="setting-select-row">일일퀘/주간퀘 글씨색
+          <select id="questTitleColor">
+            <option value="default">기본</option>
+            <option value="black">검정</option>
+          </select>
+        </label>
       </section>
 
       <section class="settings-card" aria-label="배경 이미지 관리">
@@ -484,6 +493,7 @@ const appState = {
   panelTransparency: Number.isFinite(Number(storedAppState.panelTransparency))
     ? Math.max(0, Math.min(100, Number(storedAppState.panelTransparency)))
     : 15,
+  questTitleColor: storedAppState.questTitleColor === "black" ? "black" : "default",
   backgroundImages: Array.isArray(storedAppState.backgroundImages)
     ? storedAppState.backgroundImages.filter(item => item && typeof item.id === "string"
       && ((item.type === "url" && typeof item.url === "string")
@@ -531,6 +541,82 @@ mobileSectionNav.addEventListener("click", event => {
 let dragged = null;
 const backgroundObjectUrls = new Map();
 let draggedBackgroundId = null;
+let backgroundDropTargetId = null;
+let backgroundDropAfter = false;
+
+function clearBackgroundDropIndicators() {
+  const gallery = document.getElementById("backgroundGallery");
+  gallery.querySelectorAll(".background-card").forEach(card => {
+    card.classList.remove("drag-over-before", "drag-over-after");
+  });
+  backgroundDropTargetId = null;
+  backgroundDropAfter = false;
+}
+function findBackgroundDropTarget(clientX, clientY) {
+  const gallery = document.getElementById("backgroundGallery");
+  const cards = Array.from(gallery.querySelectorAll(".background-card"))
+    .filter(card => card.dataset.backgroundId !== draggedBackgroundId);
+  if (!cards.length) return null;
+  let target = null;
+  let closestDistance = Infinity;
+  for (const card of cards) {
+    const rect = card.getBoundingClientRect();
+    const dx = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
+    const dy = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
+    const distance = dx * dx + dy * dy;
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      target = card;
+    }
+  }
+  if (!target) return null;
+  const rect = target.getBoundingClientRect();
+  const normalizedX = (clientX - (rect.left + rect.width / 2)) / Math.max(1, rect.width / 2);
+  const normalizedY = (clientY - (rect.top + rect.height / 2)) / Math.max(1, rect.height / 2);
+  const horizontalEdge = Math.abs(normalizedX) >= Math.abs(normalizedY);
+  const after = horizontalEdge ? normalizedX >= 0 : normalizedY >= 0;
+  return {id:target.dataset.backgroundId, after, card:target};
+}
+function moveBackgroundImage(sourceId, targetId, insertAfter) {
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  const sourceIndex = appState.backgroundImages.findIndex(item => item.id === sourceId);
+  if (sourceIndex < 0) return;
+  const [movedItem] = appState.backgroundImages.splice(sourceIndex, 1);
+  const targetIndex = appState.backgroundImages.findIndex(item => item.id === targetId);
+  if (targetIndex < 0) {
+    appState.backgroundImages.splice(sourceIndex, 0, movedItem);
+    return;
+  }
+  appState.backgroundImages.splice(targetIndex + (insertAfter ? 1 : 0), 0, movedItem);
+  save();
+  renderBackgroundGallery();
+  scheduleBackgroundRotation();
+}
+const backgroundGalleryElement = document.getElementById("backgroundGallery");
+backgroundGalleryElement.addEventListener("dragover", event => {
+  if (!draggedBackgroundId) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  const target = findBackgroundDropTarget(event.clientX, event.clientY);
+  clearBackgroundDropIndicators();
+  if (!target) return;
+  backgroundDropTargetId = target.id;
+  backgroundDropAfter = target.after;
+  target.card.classList.add(target.after ? "drag-over-after" : "drag-over-before");
+});
+backgroundGalleryElement.addEventListener("drop", event => {
+  if (!draggedBackgroundId) return;
+  event.preventDefault();
+  const sourceId = draggedBackgroundId;
+  const targetId = backgroundDropTargetId;
+  const insertAfter = backgroundDropAfter;
+  clearBackgroundDropIndicators();
+  moveBackgroundImage(sourceId, targetId, insertAfter);
+});
+backgroundGalleryElement.addEventListener("dragleave", event => {
+  if (backgroundGalleryElement.contains(event.relatedTarget)) return;
+  clearBackgroundDropIndicators();
+});
 const backgroundLayers = [
   document.getElementById("backgroundLayerA"),
   document.getElementById("backgroundLayerB")
@@ -684,6 +770,11 @@ function setPanelTransparency(value) {
   document.getElementById("panelTransparency").value = String(transparency);
   document.getElementById("panelTransparencyValue").textContent = transparency + "%";
 }
+function setQuestTitleColor(value) {
+  appState.questTitleColor = value === "black" ? "black" : "default";
+  document.documentElement.classList.toggle("quest-title-black", appState.questTitleColor === "black");
+  document.getElementById("questTitleColor").value = appState.questTitleColor;
+}
 function updateBackgroundOptionsState() {
   const disabled = !appState.autoBackground;
   document.getElementById("backgroundOptions").classList.toggle("disabled", disabled);
@@ -777,43 +868,10 @@ async function renderBackgroundGallery() {
       event.dataTransfer.setData("text/plain", item.id);
       requestAnimationFrame(() => card.classList.add("dragging"));
     });
-    card.addEventListener("dragover", event => {
-      if (!draggedBackgroundId || draggedBackgroundId === item.id) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-      const bounds = card.getBoundingClientRect();
-      const dropAfter = event.clientX >= bounds.left + bounds.width / 2;
-      card.classList.toggle("drag-over-before", !dropAfter);
-      card.classList.toggle("drag-over-after", dropAfter);
-    });
-    card.addEventListener("dragleave", event => {
-      if (card.contains(event.relatedTarget)) return;
-      card.classList.remove("drag-over-before", "drag-over-after");
-    });
-    card.addEventListener("drop", event => {
-      event.preventDefault();
-      const sourceId = draggedBackgroundId || event.dataTransfer.getData("text/plain");
-      const dropAfter = card.classList.contains("drag-over-after");
-      card.classList.remove("drag-over-before", "drag-over-after");
-      if (!sourceId || sourceId === item.id) return;
-      const sourceIndex = appState.backgroundImages.findIndex(entry => entry.id === sourceId);
-      if (sourceIndex < 0) return;
-      const [movedItem] = appState.backgroundImages.splice(sourceIndex, 1);
-      const targetIndex = appState.backgroundImages.findIndex(entry => entry.id === item.id);
-      if (targetIndex < 0) {
-        appState.backgroundImages.splice(sourceIndex, 0, movedItem);
-        return;
-      }
-      appState.backgroundImages.splice(targetIndex + (dropAfter ? 1 : 0), 0, movedItem);
-      save();
-      renderBackgroundGallery();
-      scheduleBackgroundRotation();
-    });
     card.addEventListener("dragend", () => {
       draggedBackgroundId = null;
-      gallery.querySelectorAll(".background-card").forEach(element => {
-        element.classList.remove("dragging", "drag-over-before", "drag-over-after");
-      });
+      clearBackgroundDropIndicators();
+      gallery.querySelectorAll(".background-card").forEach(element => element.classList.remove("dragging"));
     });
     if (!item.builtin) {
       const remove = document.createElement("button");
@@ -887,6 +945,7 @@ async function initializeHeroImage() {
     appState.activeBackgroundId = appState.backgroundImages.find(item => !item.builtin)?.id || "default";
   }
   setPanelTransparency(appState.panelTransparency);
+  setQuestTitleColor(appState.questTitleColor);
   document.getElementById("backgroundInterval").value = String(appState.backgroundInterval);
   document.getElementById("backgroundEffect").value = appState.backgroundEffect;
   document.getElementById("backgroundDuration").value = String(appState.backgroundDuration);
@@ -907,6 +966,10 @@ document.getElementById("openSettings").addEventListener("click", () => {
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
 document.getElementById("panelTransparency").addEventListener("input", event => {
   setPanelTransparency(event.target.value);
+  save();
+});
+document.getElementById("questTitleColor").addEventListener("change", event => {
+  setQuestTitleColor(event.target.value);
   save();
 });
 document.getElementById("openUrlInput").addEventListener("click", () => {
