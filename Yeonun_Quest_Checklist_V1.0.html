@@ -113,6 +113,8 @@
   .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
   .setting-switch { display:flex; align-items:center; gap:9px; margin-bottom:12px; color:var(--ink); font-size:12px; font-weight:700; cursor:pointer; }
   .setting-switch input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+  .setting-switch.unavailable { cursor:not-allowed; }
+  .setting-switch.unavailable span { text-decoration:line-through; opacity:.55; }
   .background-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .background-option { display:grid; gap:5px; min-width:0; color:var(--muted); font-size:10px; }
   .background-option select { min-height:38px; padding:8px 9px; font-size:11px; }
@@ -176,14 +178,6 @@
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
   .section-head h2 { display:flex; align-items:center; line-height:1; }
   .section-title-image { display:block; width:auto; height:1.65em; }
-  .quest-title-emphasis .section-title-image,
-  .quest-title-black-bold .section-title-image { filter:brightness(0); }
-  .quest-title-emphasis .section,
-  .quest-title-emphasis .section * { color:#000 !important; }
-  .quest-title-black-bold .section,
-  .quest-title-black-bold .section * { color:#000 !important; font-weight:700 !important; }
-  .setting-select-row { display:grid; gap:5px; margin-top:13px; color:var(--muted); font-size:11px; }
-  .setting-select-row select { min-height:36px; padding:7px 9px; font-size:12px; }
   .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
   .reset-notice { color:#c5b69f; font-size:12px; font-weight:500; letter-spacing:0; white-space:nowrap; }
   .section-progress { display:flex; align-items:center; gap:7px; }
@@ -332,21 +326,14 @@
         <h3 class="settings-card-title">UI 패널 투명도</h3>
         <div class="setting-value-row">
           <label for="panelTransparency">패널 투명도</label>
-          <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">15%</output>
+          <output class="setting-value" id="panelTransparencyValue" for="panelTransparency">0%</output>
         </div>
-        <input class="setting-range" id="panelTransparency" type="range" min="0" max="100" step="5" value="15">
+        <input class="setting-range" id="panelTransparency" type="range" min="0" max="100" step="5" value="0">
         <div class="setting-value-row">
           <label for="panelBlur">블러 강도</label>
           <output class="setting-value" id="panelBlurValue" for="panelBlur">10px</output>
         </div>
         <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
-        <label class="setting-select-row">일일퀘/주간퀘 글씨색
-          <select id="questTitleColor">
-            <option value="default">기본</option>
-            <option value="emphasis">강조</option>
-            <option value="black-bold">검정 + 볼드체</option>
-          </select>
-        </label>
       </section>
 
       <section class="settings-card" aria-label="배경 이미지 관리">
@@ -365,7 +352,7 @@
 
       <section class="settings-card" aria-label="배경 자동 전환 설정">
         <h3 class="settings-card-title">배경 자동 전환</h3>
-        <label class="setting-switch"><input id="autoBackground" type="checkbox"> 자동 전환 사용</label>
+        <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
             <select id="backgroundInterval">
@@ -499,15 +486,15 @@ const appState = {
   resetPeriods: storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
     ? storedAppState.resetPeriods
     : {},
+  panelTransparencyDefaultVersion: 2,
   panelTransparency: Number.isFinite(Number(storedAppState.panelTransparency))
-    ? Math.max(0, Math.min(100, Number(storedAppState.panelTransparency)))
-    : 15,
+    ? Math.max(0, Math.min(100, storedAppState.panelTransparencyDefaultVersion === 2
+      ? Number(storedAppState.panelTransparency)
+      : (Number(storedAppState.panelTransparency) === 15 ? 0 : Number(storedAppState.panelTransparency))))
+    : 0,
   panelBlur: Number.isFinite(Number(storedAppState.panelBlur))
     ? Math.max(0, Math.min(10, Number(storedAppState.panelBlur)))
     : (storedAppState.panelBlurEnabled === false ? 0 : 10),
-  questTitleColor: storedAppState.questTitleColor === "emphasis" || storedAppState.questTitleColor === "black-bold"
-    ? storedAppState.questTitleColor
-    : (storedAppState.questTitleColor === "black" ? "emphasis" : "default"),
   backgroundImages: Array.isArray(storedAppState.backgroundImages)
     ? storedAppState.backgroundImages.filter(item => item && typeof item.id === "string"
       && ((item.type === "url" && typeof item.url === "string")
@@ -778,12 +765,6 @@ function setPanelBlur(value) {
   document.getElementById("panelBlur").value = String(blur);
   document.getElementById("panelBlurValue").textContent = blur + "px";
 }
-function setQuestTitleColor(value) {
-  appState.questTitleColor = value === "emphasis" || value === "black-bold" ? value : "default";
-  document.documentElement.classList.toggle("quest-title-emphasis", appState.questTitleColor === "emphasis");
-  document.documentElement.classList.toggle("quest-title-black-bold", appState.questTitleColor === "black-bold");
-  document.getElementById("questTitleColor").value = appState.questTitleColor;
-}
 function updateBackgroundOptionsState() {
   const hasEnoughImages = appState.backgroundImages.length >= 2;
   if (!hasEnoughImages && appState.autoBackground) {
@@ -793,6 +774,7 @@ function updateBackgroundOptionsState() {
   }
   const disabled = !hasEnoughImages || !appState.autoBackground;
   const toggle = document.getElementById("autoBackground");
+  document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !hasEnoughImages);
   document.getElementById("backgroundOptions").classList.toggle("disabled", disabled);
   document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = disabled; });
   toggle.disabled = !hasEnoughImages;
@@ -970,7 +952,6 @@ async function initializeHeroImage() {
   }
   setPanelTransparency(appState.panelTransparency);
   setPanelBlur(appState.panelBlur);
-  setQuestTitleColor(appState.questTitleColor);
   document.getElementById("backgroundInterval").value = String(appState.backgroundInterval);
   document.getElementById("backgroundEffect").value = appState.backgroundEffect;
   document.getElementById("backgroundDuration").value = String(appState.backgroundDuration);
@@ -995,10 +976,6 @@ document.getElementById("panelTransparency").addEventListener("input", event => 
 });
 document.getElementById("panelBlur").addEventListener("input", event => {
   setPanelBlur(event.target.value);
-  save();
-});
-document.getElementById("questTitleColor").addEventListener("change", event => {
-  setQuestTitleColor(event.target.value);
   save();
 });
 document.getElementById("openUrlInput").addEventListener("click", () => {
