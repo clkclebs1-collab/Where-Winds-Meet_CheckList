@@ -112,7 +112,7 @@
   .settings-url-row { margin-top:11px; }
   .settings-url-row[hidden] { display:none; }
   .settings-actions { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
-  .background-reset-actions { justify-content:flex-start; align-items:center; margin-top:-4px; }
+  .background-reset-actions { justify-content:space-between; align-items:center; margin-top:-4px; }
   .settings-actions button,.file-label {
     min-height:38px; border:1px solid var(--line); border-radius:8px; padding:8px 11px;
     background:var(--surface-raised); color:var(--ink); font-size:11px;
@@ -1406,7 +1406,7 @@ function updateUiSizeMonitor(){
       rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
     });
   });
-  monitor.innerHTML='<div class="ui-size-commit">COMMIT #4</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  monitor.innerHTML='<div class="ui-size-commit">COMMIT #5</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
 document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
