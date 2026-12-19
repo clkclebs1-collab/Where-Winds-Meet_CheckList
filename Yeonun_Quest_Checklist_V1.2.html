@@ -68,7 +68,7 @@
   .settings-modal { display:none; position:fixed; z-index:25; inset:0; align-items:center; justify-content:center; padding:20px; overflow:auto; background:#000a; backdrop-filter:blur(4px); }
   .settings-modal.open { display:flex; }
   .settings-panel {
-    display:none; width:min(1100px,100%); max-height:calc(100vh - 40px); overflow:auto; margin:0; padding:20px 22px; border:1px solid var(--line);
+    display:none; width:min(720px,100%); height:auto; max-height:calc(100vh - 40px); overflow:auto; margin:0; padding:20px 22px; border:1px solid var(--line);
     border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
     box-shadow:var(--card-shadow);
   }
@@ -1407,7 +1407,7 @@ function updateUiSizeMonitor(){
       rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
     });
   });
-  monitor.innerHTML='<div class="ui-size-commit">COMMIT #2</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  monitor.innerHTML='<div class="ui-size-commit">COMMIT #3</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
 document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
