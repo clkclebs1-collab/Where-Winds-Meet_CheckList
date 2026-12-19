@@ -189,9 +189,11 @@
   .add-main:hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 8px 20px #0003; }
   .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; backdrop-filter:blur(4px); }
   .add-modal.open { display:flex; }
-  .add-dialog { width:min(100%,460px); padding:22px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
+  .add-dialog { width:min(100%,360px); padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
   .add-dialog-title { margin:0 0 17px; color:var(--ink); font-size:17px; font-weight:800; }
-  .add-dialog-fields { display:grid; gap:11px; }
+  .add-dialog-fields { display:grid; grid-template-rows:auto auto; gap:11px; }
+  .add-dialog-fields select { grid-row:1; }
+  .add-dialog-fields input { grid-row:2; }
   .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
   .add-cancel { border:1px solid var(--line); border-radius:8px; padding:0 18px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
   .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; padding:5px 8px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110de8; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
@@ -466,11 +468,11 @@
     <form class="add-dialog" id="addForm" role="dialog" aria-modal="true" aria-labelledby="addDialogTitle">
       <h2 class="add-dialog-title" id="addDialogTitle">퀘스트 추가</h2>
       <div class="add-dialog-fields">
-        <input id="newTask" type="text" maxlength="100" placeholder="추가할 퀘스트 이름" required>
         <select id="newCategory" aria-label="퀘스트 분류">
           <option value="daily">일일퀘</option>
           <option value="weekly">주간퀘</option>
         </select>
+        <input id="newTask" type="text" maxlength="100" placeholder="추가할 퀘스트 이름" required>
       </div>
       <div class="add-actions">
         <button class="add-main" type="submit">추가</button>
