@@ -32,7 +32,7 @@
   button { cursor:pointer; }
   main { position:relative; z-index:1; width:1072px; margin:0 auto; }
   .hero {
-    position:relative; width:1072px; height:240px; min-height:240px; display:flex; align-items:flex-end; isolation:isolate;
+    position:relative; width:864px; height:240px; min-height:240px; display:flex; align-items:flex-end; isolation:isolate;
     overflow:hidden; border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
     border-radius:5px; background:linear-gradient(115deg,#11191480 0%,#11191435 58%,#11191410 100%);
     box-shadow:var(--card-shadow);
@@ -186,7 +186,7 @@
   .background-option select { min-height:38px; padding:8px 9px; font-size:11px; }
   .background-options.disabled { opacity:.45; }
   .toolbar {
-    display:flex; width:1072px; height:64px; min-height:64px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:14px;
+    display:flex; width:864px; height:64px; min-height:64px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:14px;
     margin:22px 0 14px; padding:8px 15px; border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent); backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
   }
   .progress {
@@ -256,8 +256,8 @@
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
   .section-head h2 { display:flex; align-items:center; line-height:1; }
   .section-title-image { display:block; width:auto; height:1.65em; }
-  .section-title-group { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-width:0; }
-  .section-meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px 11px; }
+  .section-title-group { display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; min-width:0; }
+  .section-meta { display:flex; align-items:center; flex-wrap:nowrap; gap:8px 11px; }
   .reset-notice { color:#c5b69f; font-size:10px; font-weight:500; letter-spacing:0; white-space:nowrap; }
   .section-progress { display:flex; align-items:center; gap:6px; }
    .section-progress-track { display:block; width:66px; height:4px; flex:0 0 66px; overflow:hidden; border-radius:5px; background:#ffffff35; box-shadow:inset 0 0 0 1px #ffffff12; }
@@ -294,7 +294,7 @@
   .delete:hover { opacity:1; color:#d98578; border-color:#d9857838; background:#d9857812; }
   .empty { padding:22px 4px; color:var(--muted); text-align:center; font-size:12px; }
   .footer {
-    display:flex; width:1072px; height:32px; min-height:32px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:12px;
+    display:flex; width:864px; height:32px; min-height:32px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:12px;
     margin:18px 2px 0; color:var(--muted); font-size:11px;
   }
   .reset { border:1px solid var(--line); border-radius:7px; padding:7px 11px; background:var(--surface); color:var(--muted); font-size:11px; transition:all .2s; }
@@ -1498,7 +1498,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #22</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #23</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
