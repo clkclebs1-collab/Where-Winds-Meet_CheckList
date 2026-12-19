@@ -232,15 +232,15 @@
     border:1px solid var(--accent); border-radius:8px; padding:0 18px;
     background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
   }
-  .columns { display:grid; width:1072px; grid-template-columns:528px 528px; gap:16px; align-items:start; }
   .section {
-    position:relative; width:528px; min-width:0; height:368px; box-sizing:border-box; padding:0 21px 14px; overflow-y:auto; overflow-x:hidden;
+    display:inline-block; vertical-align:top; position:relative; width:528px; min-width:0; height:368px; box-sizing:border-box; padding:0 21px 14px; overflow-y:auto; overflow-x:hidden;
     border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line)); border-radius:4px;
     background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent);
     box-shadow:var(--card-shadow); isolation:isolate; backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
-    transition:border-color .25s,transform .25s,box-shadow .25s;
+    transition:border-color .25s,box-shadow .25s;
   }
-  .columns > .section:last-child { height:304px; }
+  .section[data-section-id="daily"] { margin-right:16px; }
+  .section[data-section-id="weekly"] { height:304px; }
   .section::before {
     content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
     background:var(--card-sheen);
@@ -310,9 +310,7 @@
     main { width:100%; }
     .hero { width:100%; height:auto; min-height:190px; }
     .toolbar { width:100%; height:auto; min-height:68px; }
-    .columns { width:100%; }
     .section { width:100%; height:auto; max-height:none; }
-    .columns > .section:last-child { height:auto; }
     .footer { width:100%; height:auto; min-height:34px; }
     .hero { min-height:190px; border-radius:8px; }
     .hero-topbar { top:14px; left:18px; right:18px; min-height:44px; }
@@ -352,7 +350,6 @@
     .add-dialog { padding:18px; }
     .add-dialog-fields input,.add-dialog-fields select { min-height:44px; }
     .add-actions button { min-height:44px; padding:10px 18px; }
-    .columns { grid-template-columns:minmax(0,1fr); gap:10px; }
     .section { display:none; padding:0 14px 10px; border-radius:8px; }
     .section.active { display:block; }
     .section-head {
@@ -537,7 +534,6 @@
     <button class="active" type="button" role="tab" data-section="daily" aria-controls="section-daily" aria-selected="true">일일퀘</button>
     <button type="button" role="tab" data-section="weekly" aria-controls="section-weekly" aria-selected="false">주간퀘</button>
   </nav>
-  <div class="columns" id="sections"></div>
 
   <div class="footer">
     <span>체크 상태와 순서는 브라우저에 자동 저장됩니다.</span>
@@ -597,7 +593,7 @@ function save(){
  localStorage.setItem(UI_SETTINGS_KEY,JSON.stringify({includeHeroPanel:appState.includeHeroPanel,panelTransparency:appState.panelTransparency,panelBlur:appState.panelBlur}));
  localStorage.setItem(BACKGROUND_SETTINGS_KEY,JSON.stringify({autoBackground:appState.autoBackground,backgroundInterval:appState.backgroundInterval,backgroundEffect:appState.backgroundEffect,backgroundDuration:appState.backgroundDuration,backgroundOrder:appState.backgroundOrder}));
 }
-const root = document.getElementById("sections");
+const root = document.querySelector("main");
 const layoutPanels=[document.getElementById("heroPanel"),document.querySelector(".toolbar"),document.querySelector(".footer")];
 layoutPanels.forEach(panel=>panel.classList.add("layout-panel"));
 let uiLayoutOffsets=(()=>{try{const v=JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}})();
@@ -1239,7 +1235,7 @@ function formatNextResetDate(sectionId, now = new Date()) {
 }
 
 function render(sectionId = null) {
-  if (sectionId === null) root.replaceChildren();
+  if (sectionId === null) root.querySelectorAll(".section").forEach(panel=>panel.remove());
   data.forEach(section => {
     if (sectionId !== null && section.id !== sectionId) return;
     const card = document.createElement("section");
@@ -1343,7 +1339,9 @@ function render(sectionId = null) {
     });
     card.append(list);
     const existingCard = root.querySelector(`[data-section-id="${section.id}"]`);
-    if (existingCard) existingCard.replaceWith(card); else root.append(card);
+    if (existingCard) existingCard.replaceWith(card);
+    else if(section.id==="daily") root.insertBefore(card,root.querySelector("#section-weekly")||root.querySelector(".footer"));
+    else root.insertBefore(card,root.querySelector(".footer"));
   });
   const total = data.reduce((sum, section) => sum + section.tasks.length, 0);
   const completed = data.reduce((sum, section) => sum + section.tasks.filter(task => task.done).length, 0);
@@ -1457,7 +1455,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #15</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #16</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
