@@ -555,7 +555,6 @@ const appState = {
     : [],
   activeBackgroundId: typeof storedAppState.activeBackgroundId === "string" ? storedAppState.activeBackgroundId : "",
   autoBackground: storedAppState.autoBackground === true,
-  autoBackgroundManualOff: storedAppState.autoBackgroundManualOff === true,
   backgroundInterval: [5, 10, 30, 60, 180, 300].includes(Number(storedAppState.backgroundInterval))
     ? Number(storedAppState.backgroundInterval) : 60,
   backgroundEffect: ["fade", "slide", "zoom", "none"].includes(storedAppState.backgroundEffect)
@@ -852,19 +851,19 @@ function updateBackgroundOptionsState() {
   const hasMultipleImages = appState.backgroundImages.length >= 2;
   const hasEnoughActiveImages = getRotationImages().length >= 2;
   const wasAutoBackgroundEnabled = appState.autoBackground;
+  const canEnableRotation = hasMultipleImages && hasEnoughActiveImages;
 
-  // 전체 이미지가 1개뿐이면 자동 전환은 항상 OFF로 고정한다.
-  if (!hasMultipleImages) appState.autoBackground = false;
+  // 전체 이미지 또는 자동 전환 대상 이미지가 2개 미만이면 OFF로 저장한다.
+  if (!canEnableRotation) appState.autoBackground = false;
 
-  const canRotate = hasEnoughActiveImages && appState.autoBackground;
+  const canRotate = canEnableRotation && appState.autoBackground;
   const toggle = document.getElementById("autoBackground");
-  document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !hasMultipleImages);
+  document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !canEnableRotation);
   document.getElementById("backgroundOptions").classList.toggle("disabled", !canRotate);
   document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = !canRotate; });
-  toggle.disabled = !hasMultipleImages;
+  toggle.disabled = !canEnableRotation;
   toggle.checked = appState.autoBackground;
 
-  // 이미지가 1개로 줄어 ON 설정이 강제로 해제됐다면 저장값에도 반영한다.
   if (wasAutoBackgroundEnabled && !appState.autoBackground) save();
 }
 function stopBackgroundRotation() {
@@ -873,9 +872,16 @@ function stopBackgroundRotation() {
 }
 function scheduleBackgroundRotation(preserveRemaining = false) {
   const items = getRotationImages();
-  // 전체 이미지가 1개뿐이거나 활성 이미지가 2개 미만이면 타이머를 실행하지 않는다.
-  if (appState.backgroundImages.length < 2) appState.autoBackground = false;
-  if (!appState.autoBackground || items.length < 2) {
+  // 전체 이미지와 자동 전환 대상 이미지가 각각 2개 미만이면 OFF로 저장한다.
+  if (appState.backgroundImages.length < 2 || items.length < 2) {
+    const wasEnabled = appState.autoBackground;
+    appState.autoBackground = false;
+    stopBackgroundRotation();
+    if (wasEnabled) save();
+    updateBackgroundOptionsState();
+    return;
+  }
+  if (!appState.autoBackground) {
     stopBackgroundRotation();
     return;
   }
@@ -886,8 +892,13 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
 
     // 타이머 예약 이후 이미지/설정이 변경됐을 수 있으므로 실행 시점에 다시 확인한다.
     const currentItems = getRotationImages();
-    if (appState.backgroundImages.length < 2) appState.autoBackground = false;
-    if (!appState.autoBackground || currentItems.length < 2) return;
+    if (appState.backgroundImages.length < 2 || currentItems.length < 2) {
+      appState.autoBackground = false;
+      save();
+      updateBackgroundOptionsState();
+      return;
+    }
+    if (!appState.autoBackground) return;
 
     const currentIndex = currentItems.findIndex(item => item.id === appState.activeBackgroundId);
     let nextItem = null;
@@ -1136,7 +1147,6 @@ async function resetBackgroundImages() {
   appState.activeBackgroundId = "default";
   appState.imageUrl = "";
   appState.autoBackground = false;
-  appState.autoBackgroundManualOff = false;
 
   setHeroImage(DEFAULT_IMAGE, false);
   updateBackgroundOptionsState();
@@ -1343,8 +1353,8 @@ document.getElementById("imageFile").addEventListener("change", async event => {
   event.target.value = "";
 });
 document.getElementById("autoBackground").addEventListener("change", event => {
-  // 전체 이미지가 1개뿐이면 ON 입력을 허용하지 않는다.
-  if (appState.backgroundImages.length < 2) {
+  // 전체 이미지 또는 활성 이미지가 2개 미만이면 ON 입력을 허용하지 않는다.
+  if (appState.backgroundImages.length < 2 || getRotationImages().length < 2) {
     appState.autoBackground = false;
     event.target.checked = false;
     event.target.disabled = true;
@@ -1353,7 +1363,6 @@ document.getElementById("autoBackground").addEventListener("change", event => {
     return;
   }
   appState.autoBackground = event.target.checked;
-  appState.autoBackgroundManualOff = !event.target.checked;
   updateBackgroundOptionsState();
   save();
   scheduleBackgroundRotation();
