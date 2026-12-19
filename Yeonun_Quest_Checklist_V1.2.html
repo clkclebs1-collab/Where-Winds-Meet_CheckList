@@ -1116,47 +1116,45 @@ document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
 });
 
-const settingsPanel=document.getElementById("settingsPanel");
-const settingsHeader=settingsPanel.querySelector(".settings-header");
-let settingsDrag=null;
-settingsHeader.addEventListener("pointerdown",event=>{
-  if(event.button!==0||event.target.closest("button"))return;
-  settingsDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:Number(settingsPanel.dataset.dragX)||0,y:Number(settingsPanel.dataset.dragY)||0};
-  event.preventDefault();
-});
-function moveSettingsPanel(event){
-  if(!settingsDrag||settingsDrag.pointerId!==event.pointerId)return;
-  const x=settingsDrag.x+event.clientX-settingsDrag.startX;
-  const y=settingsDrag.y+event.clientY-settingsDrag.startY;
-  settingsPanel.dataset.dragX=x;settingsPanel.dataset.dragY=y;
-  settingsPanel.style.setProperty("--settings-drag-x",x+"px");
-  settingsPanel.style.setProperty("--settings-drag-y",y+"px");
+// 공통 창 드래그 처리: 창별 위치값은 각 패널의 data 속성과 CSS 변수로 독립 관리한다.
+let activeWindowDrag=null;
+function makeDraggable(panel,header,xVariable,yVariable){
+  header.addEventListener("pointerdown",event=>{
+    if(event.button!==0||event.target.closest("button,input,select,textarea,a"))return;
+    activeWindowDrag={
+      panel,
+      pointerId:event.pointerId,
+      startX:event.clientX,
+      startY:event.clientY,
+      x:Number(panel.dataset.dragX)||0,
+      y:Number(panel.dataset.dragY)||0,
+      xVariable,
+      yVariable
+    };
+    event.preventDefault();
+  });
 }
-function finishSettingsDrag(event){if(settingsDrag&&settingsDrag.pointerId===event.pointerId)settingsDrag=null;}
-document.addEventListener("pointermove",moveSettingsPanel);
-document.addEventListener("pointerup",finishSettingsDrag);
-document.addEventListener("pointercancel",finishSettingsDrag);
+document.addEventListener("pointermove",event=>{
+  const drag=activeWindowDrag;
+  if(!drag||drag.pointerId!==event.pointerId)return;
+  const x=drag.x+event.clientX-drag.startX;
+  const y=drag.y+event.clientY-drag.startY;
+  drag.panel.dataset.dragX=x;
+  drag.panel.dataset.dragY=y;
+  drag.panel.style.setProperty(drag.xVariable,x+"px");
+  drag.panel.style.setProperty(drag.yVariable,y+"px");
+});
+function finishWindowDrag(event){
+  if(activeWindowDrag&&activeWindowDrag.pointerId===event.pointerId)activeWindowDrag=null;
+}
+document.addEventListener("pointerup",finishWindowDrag);
+document.addEventListener("pointercancel",finishWindowDrag);
+
+const settingsPanel=document.getElementById("settingsPanel");
+makeDraggable(settingsPanel,settingsPanel.querySelector(".settings-header"),"--settings-drag-x","--settings-drag-y");
 
 const addDialog=document.getElementById("addForm");
-const addDialogHeader=addDialog.querySelector(".add-dialog-header");
-let addDialogDrag=null;
-addDialogHeader.addEventListener("pointerdown",event=>{
-  if(event.button!==0)return;
-  addDialogDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:Number(addDialog.dataset.dragX)||0,y:Number(addDialog.dataset.dragY)||0};
-  event.preventDefault();
-});
-function moveAddDialog(event){
-  if(!addDialogDrag||addDialogDrag.pointerId!==event.pointerId)return;
-  const x=addDialogDrag.x+event.clientX-addDialogDrag.startX;
-  const y=addDialogDrag.y+event.clientY-addDialogDrag.startY;
-  addDialog.dataset.dragX=x;addDialog.dataset.dragY=y;
-  addDialog.style.setProperty("--add-drag-x",x+"px");
-  addDialog.style.setProperty("--add-drag-y",y+"px");
-}
-function finishAddDialogDrag(event){if(addDialogDrag&&addDialogDrag.pointerId===event.pointerId)addDialogDrag=null;}
-document.addEventListener("pointermove",moveAddDialog);
-document.addEventListener("pointerup",finishAddDialogDrag);
-document.addEventListener("pointercancel",finishAddDialogDrag);
+makeDraggable(addDialog,addDialog.querySelector(".add-dialog-header"),"--add-drag-x","--add-drag-y");
 
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
 document.getElementById("settingsModal").addEventListener("click", event => {
