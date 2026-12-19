@@ -73,7 +73,7 @@
     box-shadow:var(--card-shadow);
   }
   .settings-panel.open { display:block; }
-  .settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
+  .settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; cursor:grab; user-select:none; touch-action:none; }\n  .settings-header:active { cursor:grabbing; }\n  .settings-panel { --settings-drag-x:0px; --settings-drag-y:0px; transform:translate(var(--settings-drag-x),var(--settings-drag-y)); }
   .settings-title { margin:0; font-size:15px; font-weight:800; letter-spacing:.03em; }
   .settings-close {
     min-width:64px; height:34px; padding:0 12px; border:1px solid var(--line); border-radius:7px;
@@ -90,7 +90,7 @@
   .settings-tab-content[hidden] { display:none; }
   .settings-subtabs { display:flex; gap:7px; margin:0 0 12px; }
   .settings-subtab { padding:7px 12px; font-size:11px; }
-  .settings-subcontent > .settings-card { width:400px; max-width:100%; }
+  .settings-subcontent { display:flex; flex-wrap:nowrap; align-items:stretch; gap:8px; overflow-x:auto; padding-bottom:4px; }\n  .settings-subcontent > .settings-card { flex:0 0 400px; width:400px; max-width:100%; }
   .settings-background-layout { display:flex; flex-wrap:nowrap; gap:8px; align-items:stretch; overflow-x:auto; padding-bottom:4px; }
   .settings-background-layout > .settings-card { flex:0 0 400px; width:400px; }
 
@@ -1111,6 +1111,28 @@ document.querySelectorAll("[data-settings-tab]").forEach(tab => {
 document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
 });
+
+const settingsPanel=document.getElementById("settingsPanel");
+const settingsHeader=settingsPanel.querySelector(".settings-header");
+let settingsDrag=null;
+settingsHeader.addEventListener("pointerdown",event=>{
+  if(event.button!==0||event.target.closest("button"))return;
+  settingsDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:Number(settingsPanel.dataset.dragX)||0,y:Number(settingsPanel.dataset.dragY)||0};
+  settingsHeader.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+settingsHeader.addEventListener("pointermove",event=>{
+  if(!settingsDrag||settingsDrag.pointerId!==event.pointerId)return;
+  const x=settingsDrag.x+event.clientX-settingsDrag.startX;
+  const y=settingsDrag.y+event.clientY-settingsDrag.startY;
+  settingsPanel.dataset.dragX=x;settingsPanel.dataset.dragY=y;
+  settingsPanel.style.setProperty("--settings-drag-x",x+"px");
+  settingsPanel.style.setProperty("--settings-drag-y",y+"px");
+});
+function finishSettingsDrag(event){if(settingsDrag&&settingsDrag.pointerId===event.pointerId)settingsDrag=null;}
+settingsHeader.addEventListener("pointerup",finishSettingsDrag);
+settingsHeader.addEventListener("pointercancel",finishSettingsDrag);
+
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
 document.getElementById("settingsModal").addEventListener("click", event => {
   if (event.target.id === "settingsModal") setSettingsOpen(false);
@@ -1275,7 +1297,7 @@ function render(sectionId = null) {
     heading.append(headingImage);
     const resetNotice = document.createElement("span");
     resetNotice.className = "reset-notice";
-    resetNotice.textContent = `${formatNextResetDate(section.id)} 6시에 초기화 됨`;
+    resetNotice.textContent = `${formatNextResetDate(section.id)} - 6시에 초기화 됨`;
     const doneCount = section.tasks.filter(t => t.done).length;
     const sectionPercent = section.tasks.length ? Math.round(doneCount / section.tasks.length * 100) : 0;
     const sectionProgress = document.createElement("div"); sectionProgress.className = "section-progress";
@@ -1476,7 +1498,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #21</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #22</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
