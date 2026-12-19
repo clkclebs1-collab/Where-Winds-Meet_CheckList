@@ -398,9 +398,6 @@
       <button class="settings-tab" type="button" role="tab" id="settingsTabBackground" aria-controls="settingsBackgroundContent" aria-selected="false" data-settings-tab="background">배경 이미지</button>
     </div>
     <div class="settings-tab-content" id="settingsDesignContent" role="tabpanel" aria-labelledby="settingsTabDesign">
-      <div class="settings-subtabs" role="tablist" aria-label="화면 디자인 하위 메뉴">
-        <button class="settings-subtab active" type="button" role="tab" aria-selected="true">패널 투명도</button>
-      </div>
       <div class="settings-subcontent">
         <section class="settings-card" aria-label="패널 투명도 설정">
         <h3 class="settings-card-title">패널 투명도 설정</h3>
@@ -1408,7 +1405,7 @@ function updateUiSizeMonitor(){
       rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
     });
   });
-  monitor.innerHTML='<div class="ui-size-commit">COMMIT #8</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  monitor.innerHTML='<div class="ui-size-commit">COMMIT #9</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
 document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
