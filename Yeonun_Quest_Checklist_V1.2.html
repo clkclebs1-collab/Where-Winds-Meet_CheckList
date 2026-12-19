@@ -109,6 +109,8 @@
     transition:border-color .2s,background .2s;
   }
   .settings-actions button:hover,.file-label:hover { border-color:var(--accent); }
+  .settings-actions .settings-reset { border-color:#9a5548; color:#e7aaa0; }
+  .settings-actions .settings-reset:hover { border-color:#d98578; background:#d9857812; }
   .file-label { display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; }
   .file-label input { display:none; }
   .background-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; max-height:265px; overflow:auto; padding:2px 2px 4px; }
@@ -387,6 +389,7 @@
         <div class="settings-actions">
           <label class="file-label">PC에서 이미지 추가<input id="imageFile" type="file" accept="image/*" multiple></label>
           <button id="openUrlInput" type="button">웹 이미지 주소 추가</button>
+          <button id="resetBackgroundImages" class="settings-reset" type="button">이미지 초기화</button>
         </div>
         <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
           <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
@@ -711,6 +714,20 @@ async function deleteSavedLocalImage(storageKey) {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error("저장된 이미지 삭제에 실패했습니다."));
+    });
+  } finally {
+    db.close();
+  }
+}
+async function clearSavedLocalImages() {
+  const db = await openImageDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IMAGE_STORE, "readwrite");
+      tx.objectStore(IMAGE_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("저장된 이미지 초기화에 실패했습니다."));
     });
   } finally {
     db.close();
@@ -1094,6 +1111,44 @@ async function renderBackgroundGallery() {
   }
   updateBackgroundOptionsState();
 }
+async function resetBackgroundImages() {
+  if (!confirm("등록한 모든 배경 이미지와 저장된 이미지 데이터를 삭제하고 기본 이미지만 남길까요? 자동 이미지 전환은 꺼지며, 전환 간격과 퀘스트 진행 상황은 유지됩니다.")) return;
+
+  // 진행 중인 이미지 선택 및 자동 전환을 무효화한다.
+  backgroundSelectionRequestId++;
+  transitioningBackgroundIds.clear();
+  stopBackgroundRotation();
+  if (backgroundTransitionTimer) {
+    clearTimeout(backgroundTransitionTimer);
+    backgroundTransitionTimer = null;
+  }
+
+  try {
+    // IndexedDB의 이미지 저장소만 비우고, 다른 앱 데이터는 건드리지 않는다.
+    await clearSavedLocalImages();
+  } catch (error) {
+    console.warn("배경 이미지 초기화 실패", error);
+    alert("저장된 이미지 데이터를 초기화하지 못했습니다. 기존 이미지 목록은 유지됩니다.");
+    return;
+  }
+
+  for (const objectUrl of backgroundObjectUrls.values()) URL.revokeObjectURL(objectUrl);
+  backgroundObjectUrls.clear();
+
+  appState.backgroundImages = [{
+    id:"default", name:"기본 배경", type:"url", url:DEFAULT_IMAGE, builtin:true, rotationEnabled:true
+  }];
+  appState.activeBackgroundId = "default";
+  appState.imageUrl = "";
+  appState.autoBackground = false;
+  appState.autoBackgroundManualOff = false;
+
+  setHeroImage(DEFAULT_IMAGE, false);
+  updateBackgroundOptionsState();
+  save();
+  await renderBackgroundGallery();
+  alert("배경 이미지가 초기화되었습니다. 기본 이미지만 남았습니다.");
+}
 async function removeBackgroundImage(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
   if (!item || item.builtin) return;
@@ -1218,6 +1273,7 @@ document.getElementById("includeHeroPanel").addEventListener("change", event => 
   applyHeroPanelSettings();
   save();
 });
+document.getElementById("resetBackgroundImages").addEventListener("click", resetBackgroundImages);
 document.getElementById("openUrlInput").addEventListener("click", () => {
   const row = document.getElementById("imageUrlRow");
   row.hidden = !row.hidden;
