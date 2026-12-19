@@ -207,8 +207,8 @@
   .add-main:hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 8px 20px #0003; }
   .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; }
   .add-modal.open { display:flex; }
-  .add-dialog { width:240px; height:240px; max-width:calc(100vw - 32px); padding:14px; overflow:auto; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
-  .add-dialog-title { margin:0 0 12px; color:var(--ink); font-size:17px; font-weight:800; }
+  .add-dialog { display:block; width:min(420px,100%); height:auto; min-height:0; max-width:calc(100vw - 32px); max-height:calc(100vh - 40px); margin:0; padding:20px 22px; overflow:auto; border:1px solid var(--line); border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); box-shadow:var(--card-shadow); --add-drag-x:0px; --add-drag-y:0px; transform:translate(var(--add-drag-x),var(--add-drag-y)); }
+  .add-dialog-title { margin:0; color:var(--ink); font-size:15px; font-weight:800; letter-spacing:.03em; }\n  .add-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; cursor:grab; user-select:none; touch-action:none; }\n  .add-dialog-header:active { cursor:grabbing; }
   .add-dialog-fields { display:grid; grid-template-rows:auto auto; gap:8px; }
   .add-dialog-fields select { grid-row:1; }
   .add-dialog-fields input { grid-row:2; }
@@ -518,7 +518,7 @@
 
   <div class="add-modal" id="addModal" role="presentation">
     <form class="add-dialog" id="addForm" role="dialog" aria-modal="true" aria-labelledby="addDialogTitle">
-      <h2 class="add-dialog-title" id="addDialogTitle">퀘스트 추가</h2>
+      <div class="add-dialog-header"><h2 class="add-dialog-title" id="addDialogTitle">퀘스트 추가</h2></div>
       <div class="add-dialog-fields">
         <select id="newCategory" aria-label="퀘스트 분류">
           <option value="daily">일일퀘</option>
@@ -1133,6 +1133,27 @@ settingsHeader.addEventListener("pointermove",event=>{
 function finishSettingsDrag(event){if(settingsDrag&&settingsDrag.pointerId===event.pointerId)settingsDrag=null;}
 settingsHeader.addEventListener("pointerup",finishSettingsDrag);
 settingsHeader.addEventListener("pointercancel",finishSettingsDrag);
+
+const addDialog=document.getElementById("addForm");
+const addDialogHeader=addDialog.querySelector(".add-dialog-header");
+let addDialogDrag=null;
+addDialogHeader.addEventListener("pointerdown",event=>{
+  if(event.button!==0)return;
+  addDialogDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:Number(addDialog.dataset.dragX)||0,y:Number(addDialog.dataset.dragY)||0};
+  addDialogHeader.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+addDialogHeader.addEventListener("pointermove",event=>{
+  if(!addDialogDrag||addDialogDrag.pointerId!==event.pointerId)return;
+  const x=addDialogDrag.x+event.clientX-addDialogDrag.startX;
+  const y=addDialogDrag.y+event.clientY-addDialogDrag.startY;
+  addDialog.dataset.dragX=x;addDialog.dataset.dragY=y;
+  addDialog.style.setProperty("--add-drag-x",x+"px");
+  addDialog.style.setProperty("--add-drag-y",y+"px");
+});
+function finishAddDialogDrag(event){if(addDialogDrag&&addDialogDrag.pointerId===event.pointerId)addDialogDrag=null;}
+addDialogHeader.addEventListener("pointerup",finishAddDialogDrag);
+addDialogHeader.addEventListener("pointercancel",finishAddDialogDrag);
 
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
 document.getElementById("settingsModal").addEventListener("click", event => {
