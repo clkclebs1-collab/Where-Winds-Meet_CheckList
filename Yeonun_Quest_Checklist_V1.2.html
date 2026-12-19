@@ -1297,7 +1297,7 @@ function render(sectionId = null) {
     heading.append(headingImage);
     const resetNotice = document.createElement("span");
     resetNotice.className = "reset-notice";
-    resetNotice.textContent = `-${formatNextResetDate(section.id)} 6시에 초기화 됨`;
+    resetNotice.textContent = ` - ${formatNextResetDate(section.id)} 6시에 초기화 됨`;
     const doneCount = section.tasks.filter(t => t.done).length;
     const sectionPercent = section.tasks.length ? Math.round(doneCount / section.tasks.length * 100) : 0;
     const sectionProgress = document.createElement("div"); sectionProgress.className = "section-progress";
