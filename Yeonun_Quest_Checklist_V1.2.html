@@ -95,8 +95,13 @@
   .settings-subcontent { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:8px; padding-bottom:4px; }
   .settings-background-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:stretch; padding-bottom:4px; }
 
-  .ui-layout-finish { position:fixed; z-index:100; top:16px; right:16px; padding:10px 16px; border:1px solid #d7aa57; border-radius:8px; background:#17110df0; color:#fff0c7; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 4px 16px #0005; }
-  .ui-layout-finish:hover { filter:brightness(1.12); transform:translateY(-1px); }
+  .ui-layout-finish {
+    position:fixed; z-index:100; top:16px; right:16px; min-height:38px; padding:8px 11px;
+    border:1px solid var(--line); border-radius:8px;
+    background:var(--surface-raised); color:var(--ink); font-size:11px; font-weight:800;
+    cursor:pointer; transition:border-color .2s,background .2s;
+  }
+  .ui-layout-finish:hover { border-color:var(--accent); }
   .ui-grid-toggle { position:fixed; z-index:32; right:12px; bottom:12px; padding:8px 12px; border:1px solid #d7aa5780; border-radius:6px; background:#17110df0; color:#fff0c7; font-size:11px; font-weight:800; cursor:pointer; }
   .ui-grid-overlay { position:fixed; z-index:25; inset:0; pointer-events:none; display:none; background-image:linear-gradient(to right,#d7aa5740 1px,transparent 1px),linear-gradient(to bottom,#d7aa5740 1px,transparent 1px); background-size:16px 16px; }
   body.ui-grid-visible .ui-grid-overlay { display:block; }
