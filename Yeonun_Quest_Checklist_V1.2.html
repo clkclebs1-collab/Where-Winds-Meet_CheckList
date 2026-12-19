@@ -257,17 +257,18 @@
   h2 { margin:0; font-family:"Batang","바탕","Gungsuh","궁서",serif; font-size:19px; font-weight:700; letter-spacing:.08em; }
   .section-head h2 { display:flex; align-items:center; line-height:1; }
   .section-title-image { display:block; width:auto; height:1.65em; }
-  .section-title-group { display:flex; align-items:center; gap:13px; min-width:0; }
-  .reset-notice { color:#c5b69f; font-size:12px; font-weight:500; letter-spacing:0; white-space:nowrap; }
-  .section-progress { display:flex; align-items:center; gap:7px; }
-   .section-progress-track { display:block; width:76px; height:5px; flex:0 0 76px; overflow:hidden; border-radius:5px; background:#ffffff35; box-shadow:inset 0 0 0 1px #ffffff12; }
+  .section-title-group { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-width:0; }
+  .section-meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px 11px; }
+  .reset-notice { color:#c5b69f; font-size:10px; font-weight:500; letter-spacing:0; white-space:nowrap; }
+  .section-progress { display:flex; align-items:center; gap:6px; }
+   .section-progress-track { display:block; width:66px; height:4px; flex:0 0 66px; overflow:hidden; border-radius:5px; background:#ffffff35; box-shadow:inset 0 0 0 1px #ffffff12; }
    .section-progress-fill { display:block; height:100%; min-width:0; border-radius:5px; background:var(--accent-bright); box-shadow:0 0 6px #f0d18b80; transition:width .25s ease; }
-   .section-progress-value { min-width:30px; color:var(--accent-bright); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+   .section-progress-value { min-width:26px; color:var(--accent-bright); font-size:10px; font-weight:800; font-variant-numeric:tabular-nums; }
 
   .count {
-    display:inline-flex; align-items:center; padding:5px 10px; border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);
-    border-radius:20px; color:var(--accent-bright); background:color-mix(in srgb,var(--accent) 9%,transparent);
-    font-size:11px; font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums;
+    display:inline-flex; align-items:center; padding:0; border:0; border-radius:0;
+    color:var(--muted); background:transparent; font-size:10px; font-weight:650;
+    white-space:nowrap; font-variant-numeric:tabular-nums;
   }
   ul { list-style:none; margin:0; padding:3px 0 0; }
   li {
@@ -355,11 +356,12 @@
     .section-head {
       min-height:0; align-items:center; flex-wrap:wrap; gap:9px; padding:13px 0 10px;
     }
-    .section-title-group { flex-wrap:wrap; gap:7px 10px; }
+    .section-title-group { flex-wrap:nowrap; gap:5px; }
     .section-title-image { height:1.45em; }
-    .reset-notice { white-space:normal; font-size:11px; }
-    .section-progress-track { width:62px; flex-basis:62px; }
-    .count { margin-left:auto; padding:5px 8px; }
+    .section-meta { gap:7px 10px; }
+    .reset-notice { white-space:normal; font-size:10px; }
+    .section-progress-track { width:58px; flex-basis:58px; }
+    .count { margin-left:0; }
     li { min-height:58px; gap:10px; padding:10px 1px; }
     .check { width:22px; height:22px; }
     .handle { padding:8px 3px; }
@@ -1286,10 +1288,12 @@ function render(sectionId = null) {
     const progressValue = document.createElement("span"); progressValue.className = "section-progress-value";
     progressValue.textContent = sectionPercent + "%";
     sectionProgress.append(progressTrack, progressValue);
-    titleGroup.append(heading, resetNotice, sectionProgress);
+    const sectionMeta = document.createElement("div"); sectionMeta.className = "section-meta";
     const count = document.createElement("span"); count.className = "count";
-    count.textContent = `${doneCount} / ${section.tasks.length} 완료`;
-    head.append(titleGroup,count); card.append(head);
+    count.textContent = `${doneCount} / ${section.tasks.length}`;
+    sectionMeta.append(resetNotice, sectionProgress, count);
+    titleGroup.append(heading, sectionMeta);
+    head.append(titleGroup); card.append(head);
     const list = document.createElement("ul");
     if (!section.tasks.length) { const empty = document.createElement("li"); empty.className="empty"; empty.textContent="등록된 퀘스트가 없습니다."; list.append(empty); }
     section.tasks.forEach(task => {
@@ -1472,7 +1476,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #20</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #21</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
