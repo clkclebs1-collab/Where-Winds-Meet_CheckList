@@ -88,9 +88,11 @@
   .settings-tab,.settings-subtab { border:1px solid var(--line); border-radius:8px; padding:9px 16px; background:var(--surface-raised); color:var(--muted); font-size:12px; font-weight:800; }
   .settings-tab.active,.settings-subtab.active { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 18%,var(--surface)); color:var(--accent-bright); }
   .settings-tab-content[hidden] { display:none; }
-  .settings-subtabs { display:flex; width:min(380px,100%); gap:7px; margin:0 0 12px; }
-  .settings-subtab { width:100%; padding:7px 12px; font-size:11px; }
-  .settings-background-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr); gap:13px; align-items:start; }
+  .settings-subtabs { display:flex; gap:7px; margin:0 0 12px; }
+  .settings-subtab { padding:7px 12px; font-size:11px; }
+  .settings-subcontent > .settings-card { width:380px; max-width:100%; }
+  .settings-background-layout { display:flex; flex-wrap:nowrap; gap:8px; align-items:stretch; overflow-x:auto; padding-bottom:4px; }
+  .settings-background-layout > .settings-card { flex:0 0 380px; width:380px; }
 
   .settings-card {
     min-width:0; padding:15px; border:1px solid var(--line-soft); border-radius:10px;
@@ -286,7 +288,7 @@
   .reset { border:1px solid var(--line); border-radius:7px; padding:7px 11px; background:var(--surface); color:var(--muted); font-size:11px; transition:all .2s; }
   .reset:hover { border-color:var(--accent); color:var(--accent-bright); }
   .mobile-section-nav { display:none; }
-  @media (max-width:700px) { .settings-background-layout { grid-template-columns:1fr; } .settings-tabs { flex-wrap:wrap; } }\n  @media (max-width:980px) {
+  @media (max-width:700px) { .settings-tabs { flex-wrap:nowrap; overflow-x:auto; } }\n  @media (max-width:980px) {
     .settings-grid { grid-template-columns:minmax(190px,.8fr) minmax(320px,1.4fr); }
     .settings-card:last-child { grid-column:1 / -1; }
   }
@@ -1406,7 +1408,7 @@ function updateUiSizeMonitor(){
       rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
     });
   });
-  monitor.innerHTML='<div class="ui-size-commit">COMMIT #6</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  monitor.innerHTML='<div class="ui-size-commit">COMMIT #7</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
 document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
