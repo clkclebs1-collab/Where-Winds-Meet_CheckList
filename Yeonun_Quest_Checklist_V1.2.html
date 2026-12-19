@@ -65,12 +65,20 @@
   }
   .settings-button:hover { color:var(--accent-bright); background:transparent; border:0; transform:rotate(25deg); }
 
+  .settings-backdrop {
+    display:none; position:fixed; inset:0; z-index:100; background:#05070bd9;
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  }
+  .settings-backdrop.open { display:block; }
   .settings-panel {
-    display:none; margin:14px 0 0; padding:20px 22px; border:1px solid var(--line);
-    border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
-    box-shadow:var(--card-shadow);
+    display:none; position:fixed; z-index:101; top:50%; left:50%;
+    width:min(1120px,calc(100vw - 40px)); max-height:calc(100vh - 48px);
+    overflow-y:auto; margin:0; padding:22px; border:1px solid var(--line);
+    border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),#111 12%);
+    box-shadow:0 24px 90px #0009; transform:translate(-50%,-50%);
   }
   .settings-panel.open { display:block; }
+  body.settings-open { overflow:hidden; }
   .settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; }
   .settings-title { margin:0; font-size:15px; font-weight:800; letter-spacing:.03em; }
   .settings-close {
@@ -263,6 +271,9 @@
     .settings-card:last-child { grid-column:1 / -1; }
   }
   @media (max-width:700px) {
+    .settings-panel { width:calc(100vw - 20px); max-height:calc(100vh - 20px); padding:14px; border-radius:10px; }
+    .settings-grid { grid-template-columns:minmax(0,1fr); }
+
     body { padding:12px 10px 28px; background-attachment:scroll; }
     main { width:100%; }
     .hero { min-height:190px; border-radius:8px; }
@@ -357,9 +368,10 @@
     </div>
   </header>
 
-  <section class="settings-panel" id="settingsPanel" aria-label="화면 설정">
+  <div class="settings-backdrop" id="settingsBackdrop"></div>
+  <section class="settings-panel" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="화면 설정">
     <div class="settings-header">
-      <h2 class="settings-title">화면 설정</h2>
+      <h2 class="settings-title" id="settingsTitle">화면 설정</h2>
       <button class="settings-close" id="closeSettings" type="button" aria-label="화면 설정 닫기">닫기</button>
     </div>
     <div class="settings-grid">
@@ -787,10 +799,17 @@ function setHeroImage(url, animate = false) {
 }
 function setSettingsOpen(open) {
   const panel = document.getElementById("settingsPanel");
+  const backdrop = document.getElementById("settingsBackdrop");
   const button = document.getElementById("openSettings");
   panel.classList.toggle("open", open);
+  backdrop.classList.toggle("open", open);
+  document.body.classList.toggle("settings-open", open);
   button.setAttribute("aria-expanded", String(open));
-  if (!open) document.getElementById("imageUrlRow").hidden = true;
+  if (open) document.getElementById("closeSettings").focus();
+  else {
+    document.getElementById("imageUrlRow").hidden = true;
+    button.focus();
+  }
 }
 function verifyImageUrl(url) {
   return new Promise((resolve, reject) => {
@@ -1147,6 +1166,10 @@ document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
 });
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
+document.getElementById("settingsBackdrop").addEventListener("click", () => setSettingsOpen(false));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.getElementById("settingsPanel").classList.contains("open")) setSettingsOpen(false);
+});
 document.getElementById("panelTransparency").addEventListener("input", event => {
   setPanelTransparency(event.target.value);
   save();
