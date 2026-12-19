@@ -1169,8 +1169,8 @@ async function removeBackgroundImage(id) {
     scheduleBackgroundRotation();
     return;
   }
-  // 구버전 웹 배경 복원에 사용되는 값도 함께 정리해 삭제 항목이 재등록되지 않게 한다.
-  if (item.id === "legacy-url" && appState.imageUrl === item.url) {
+  // 삭제한 이미지와 연결된 LocalStorage의 이전 URL 값도 함께 제거한다.
+  if (item.type === "url" && appState.imageUrl === item.url) {
     appState.imageUrl = "";
   }
 
@@ -1212,19 +1212,6 @@ async function initializeHeroImage() {
   if (!appState.backgroundImages.some(item => item.builtin && item.id === "default")) {
     appState.backgroundImages = appState.backgroundImages.slice(0, 19);
     appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true});
-  }
-  const hasUserImage = appState.backgroundImages.some(item => !item.builtin);
-  if (!hasUserImage) {
-    try {
-      const legacyBlob = await readLocalImage("main");
-      if (legacyBlob && appState.backgroundImages.length < 20) {
-        appState.backgroundImages.push({id:"legacy-main",name:"기존 로컬 배경",type:"local",storageKey:"main"});
-      } else if (appState.imageUrl && appState.imageUrl !== DEFAULT_IMAGE && appState.backgroundImages.length < 20) {
-        appState.backgroundImages.push({id:"legacy-url",name:"기존 웹 배경",type:"url",url:appState.imageUrl});
-      }
-    } catch (error) {
-      console.warn("기존 배경 이미지 확인 실패", error);
-    }
   }
   if (!getRotationImages().length) {
     const fallback = appState.backgroundImages.find(item => item.builtin && item.id === "default")
