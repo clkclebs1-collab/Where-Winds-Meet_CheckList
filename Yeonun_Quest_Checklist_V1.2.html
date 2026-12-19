@@ -522,7 +522,6 @@ function save(){
  appState.tasks=data;
  localStorage.setItem(QUEST_DATA_KEY,JSON.stringify({tasks:data,resetPeriods:appState.resetPeriods}));
  localStorage.setItem(UI_SETTINGS_KEY,JSON.stringify({includeHeroPanel:appState.includeHeroPanel,panelTransparency:appState.panelTransparency,panelBlur:appState.panelBlur}));
- localStorage.setItem(BACKGROUND_IMAGES_KEY,JSON.stringify({images:appState.backgroundImages,activeBackgroundId:appState.activeBackgroundId}));
  localStorage.setItem(BACKGROUND_SETTINGS_KEY,JSON.stringify({autoBackground:appState.autoBackground,backgroundInterval:appState.backgroundInterval,backgroundEffect:appState.backgroundEffect,backgroundDuration:appState.backgroundDuration,backgroundOrder:appState.backgroundOrder}));
 }
 const root = document.getElementById("sections");
@@ -546,6 +545,10 @@ mobileSectionNav.addEventListener("click", event => {
 });
 let dragged = null;
 let draggedBackgroundId=null, backgroundDropTargetId=null;
+let backgroundGalleryRenderId=0, backgroundSelectionRequestId=0;
+let backgroundTransitionTimer=null, backgroundRotationTimer=null;
+let activeBackgroundLayer=0;
+const transitioningBackgroundIds=new Set();
 function getStoredImageBytes(items=appState.backgroundImages){return items.reduce((n,x)=>n+(Number(x.sizeBytes)||0),0)}
 function saveBackgroundData(){const payload=JSON.stringify({images:appState.backgroundImages,activeBackgroundId:appState.activeBackgroundId});localStorage.setItem(BACKGROUND_IMAGES_KEY,payload)}
 function fileToCompressedDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("이미지 파일을 읽지 못했습니다."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("이미지 파일을 처리하지 못했습니다."));img.onload=()=>{const scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");if(!ctx)return reject(new Error("이미지 압축을 지원하지 않는 브라우저입니다."));ctx.drawImage(img,0,0,canvas.width,canvas.height);try{resolve(canvas.toDataURL("image/jpeg",.82))}catch(e){reject(e)}};img.src=reader.result};reader.readAsDataURL(file)})}
@@ -735,6 +738,7 @@ async function toggleBackgroundImageRotation(id) {
   item.rotationEnabled = !wasEnabled;
   const enabledImages = getRotationImages();
   updateBackgroundOptionsState();
+  saveBackgroundData();
   save();
 
   if (!item.rotationEnabled && appState.activeBackgroundId === id) {
@@ -770,9 +774,6 @@ async function selectBackgroundImage(id, animate = true, rotationOnly = false) {
   if (requestId !== backgroundSelectionRequestId) {
     transitioningBackgroundIds.delete(id);
     if (!appState.backgroundImages.some(entry => entry.id === id)) {
-      const staleUrl = backgroundObjectUrls.get(id);
-      if (staleUrl) URL.revokeObjectURL(staleUrl);
-      backgroundObjectUrls.delete(id);
     }
     return;
   }
@@ -788,7 +789,7 @@ async function selectBackgroundImage(id, animate = true, rotationOnly = false) {
     return;
   }
   appState.activeBackgroundId = currentItem.id;
-  appState.imageUrl = currentItem.type === "url" ? currentItem.url : "";
+  saveBackgroundData();
   save();
   const transitionDuration = animate && backgroundLayers[activeBackgroundLayer].style.backgroundImage && appState.backgroundEffect !== "none"
     ? Number(appState.backgroundDuration) || 0
@@ -944,7 +945,7 @@ async function initializeHeroImage(){
  document.getElementById("backgroundInterval").value=String(appState.backgroundInterval);document.getElementById("backgroundEffect").value=appState.backgroundEffect;document.getElementById("backgroundDuration").value=String(appState.backgroundDuration);document.getElementById("backgroundOrder").value=appState.backgroundOrder;
  updateBackgroundOptionsState();const active=appState.backgroundImages.find(x=>x.id===appState.activeBackgroundId)||appState.backgroundImages[0];let source="";
  try{source=await getBackgroundSource(active)}catch(e){console.warn("배경 이미지 초기화 실패",e)}
- setHeroImage(source||DEFAULT_IMAGE,false);save();await renderBackgroundGallery();scheduleBackgroundRotation()
+ setHeroImage(source||DEFAULT_IMAGE,false);saveBackgroundData();save();await renderBackgroundGallery();scheduleBackgroundRotation()
 }
 document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
