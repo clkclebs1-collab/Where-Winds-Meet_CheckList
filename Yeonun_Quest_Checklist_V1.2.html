@@ -941,6 +941,11 @@ async function selectBackgroundImage(id, animate = true, rotationOnly = false) {
   // 읽는 도중 새 선택·비활성화·삭제가 발생했다면 이전 요청은 적용하지 않는다.
   if (requestId !== backgroundSelectionRequestId) {
     transitioningBackgroundIds.delete(id);
+    if (!appState.backgroundImages.some(entry => entry.id === id)) {
+      const staleUrl = backgroundObjectUrls.get(id);
+      if (staleUrl) URL.revokeObjectURL(staleUrl);
+      backgroundObjectUrls.delete(id);
+    }
     return;
   }
   const currentItem = appState.backgroundImages.find(entry => entry.id === id);
