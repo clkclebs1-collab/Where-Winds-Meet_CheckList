@@ -1478,7 +1478,7 @@ addForm.addEventListener("submit",e=>{
   section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";addForm.classList.remove("open");
 });
 document.getElementById("reset").addEventListener("click",()=>{
-  if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 모두 최초 기본값으로 되돌릴까요?"))return;
+  if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 기본값으로 되돌리겠습니까?"))return;
   data = createDefaultData();
   save();
   render();
