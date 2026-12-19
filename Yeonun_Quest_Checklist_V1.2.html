@@ -99,7 +99,7 @@
   body.ui-grid-visible .ui-grid-overlay { display:block; }
   body.ui-layout-editing .layout-panel { cursor:move; outline:1px dashed #e4b85f; outline-offset:2px; touch-action:none; user-select:none; }
   body.ui-layout-editing .layout-panel.layout-dragging { z-index:40!important; outline:2px solid #ffd477; box-shadow:0 0 0 4px #d7aa5733; }
-  .layout-panel { transform:translate(var(--layout-x,0px),var(--layout-y,0px)); transition:transform .25s ease; }
+  .layout-panel { transform:translate(var(--layout-x,0px),var(--layout-y,0px)); }
   .ui-layout-card { margin-top:12px; }
   .ui-layout-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .ui-layout-actions button { border:1px solid var(--line); border-radius:7px; padding:8px 12px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
@@ -310,8 +310,8 @@
     main { width:100%; }
     .hero { width:100%; height:auto; min-height:190px; }
     .toolbar { width:100%; height:auto; min-height:68px; }
-    .columns { display:grid; width:100%; height:auto; grid-template-columns:1fr; gap:16px; }
-    .section { position:relative; width:100%; height:auto; max-height:none; }
+    .columns { width:100%; }
+    .section { width:100%; height:auto; max-height:none; }
     .columns > .section:last-child { height:auto; }
     .footer { width:100%; height:auto; min-height:34px; }
     .hero { min-height:190px; border-radius:8px; }
