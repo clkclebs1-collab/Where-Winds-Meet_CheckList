@@ -850,22 +850,14 @@ function getRotationImages() {
 }
 function updateBackgroundOptionsState() {
   const hasEnoughImages = getRotationImages().length >= 2;
-  if (!hasEnoughImages) {
-    appState.autoBackground = false;
-    appState.autoBackgroundManualOff = false;
-    stopBackgroundRotation();
-    save();
-  } else if (!appState.autoBackgroundManualOff && !appState.autoBackground) {
-    appState.autoBackground = true;
-    save();
-  }
-  const disabled = !hasEnoughImages || !appState.autoBackground;
+  const canRotate = hasEnoughImages && appState.autoBackground;
   const toggle = document.getElementById("autoBackground");
   document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !hasEnoughImages);
-  document.getElementById("backgroundOptions").classList.toggle("disabled", disabled);
-  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = disabled; });
-  toggle.disabled = !hasEnoughImages;
-  toggle.checked = hasEnoughImages && appState.autoBackground;
+  document.getElementById("backgroundOptions").classList.toggle("disabled", !canRotate);
+  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = !canRotate; });
+  // 자동 전환 ON/OFF는 이미지 수와 관계없이 사용자가 지정한 값을 유지한다.
+  toggle.disabled = false;
+  toggle.checked = appState.autoBackground;
 }
 function stopBackgroundRotation() {
   if (backgroundRotationTimer) clearTimeout(backgroundRotationTimer);
@@ -873,12 +865,8 @@ function stopBackgroundRotation() {
 }
 function scheduleBackgroundRotation(preserveRemaining = false) {
   const items = getRotationImages();
-  if (items.length < 2) {
-    stopBackgroundRotation();
-    updateBackgroundOptionsState();
-    return;
-  }
-  if (!appState.autoBackground) {
+  // 사용자가 ON으로 지정했더라도 활성화된 이미지가 2개 미만이면 타이머는 실행하지 않는다.
+  if (!appState.autoBackground || items.length < 2) {
     stopBackgroundRotation();
     return;
   }
@@ -887,12 +875,9 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
   backgroundRotationTimer = setTimeout(async () => {
     backgroundRotationTimer = null;
 
-    // 타이머 예약 이후 이미지가 변경됐을 수 있으므로 실행 시점의 목록을 다시 확인한다.
+    // 타이머 예약 이후 이미지/설정이 변경됐을 수 있으므로 실행 시점에 다시 확인한다.
     const currentItems = getRotationImages();
-    if (currentItems.length < 2 || !appState.autoBackground) {
-      if (currentItems.length < 2) updateBackgroundOptionsState();
-      return;
-    }
+    if (!appState.autoBackground || currentItems.length < 2) return;
 
     const currentIndex = currentItems.findIndex(item => item.id === appState.activeBackgroundId);
     let nextItem = null;
@@ -1361,14 +1346,7 @@ document.getElementById("imageFile").addEventListener("change", async event => {
   event.target.value = "";
 });
 document.getElementById("autoBackground").addEventListener("change", event => {
-  if (getRotationImages().length < 2) {
-    appState.autoBackground = false;
-    appState.autoBackgroundManualOff = false;
-    updateBackgroundOptionsState();
-    save();
-    stopBackgroundRotation();
-    return;
-  }
+  // 이미지 개수와 관계없이 ON/OFF는 사용자의 선택을 그대로 저장한다.
   appState.autoBackground = event.target.checked;
   appState.autoBackgroundManualOff = !event.target.checked;
   updateBackgroundOptionsState();
