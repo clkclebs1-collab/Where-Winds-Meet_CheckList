@@ -16,16 +16,6 @@
   }
   * { box-sizing:border-box; }
   html { min-height:100%; background:var(--page); }
-  .panel-measurement {
-    position:fixed; z-index:10000; top:8px; left:8px; width:min(330px,calc(100vw - 16px));
-    max-height:45vh; overflow:auto; padding:9px 11px; border:1px solid #d7aa57;
-    border-radius:7px; background:#17110df0; color:#f2e5ce;
-    box-shadow:0 5px 18px #0008; font:11px/1.5 Consolas,"Malgun Gothic",sans-serif;
-    pointer-events:none; font-variant-numeric:tabular-nums;
-  }
-  .panel-measurement-title { margin:0 0 5px; color:#f0d18b; font-weight:800; }
-  .panel-measurement-row { display:grid; grid-template-columns:1fr auto; gap:8px; padding:2px 0; border-top:1px solid #ffffff18; }
-  .panel-measurement-values { white-space:nowrap; color:#d9c8aa; }
   .background-stage { position:fixed; z-index:0; inset:0; overflow:hidden; pointer-events:none; background:var(--page); }
   .background-layer {
     position:absolute; inset:0; background-position:center; background-size:cover; background-repeat:no-repeat;
@@ -401,10 +391,6 @@
 </style>
 </head>
 <body>
-<aside class="panel-measurement" id="panelMeasurement" aria-live="off">
-  <div class="panel-measurement-title">UI 패널 크기 / 위치 (px)</div>
-  <div id="panelMeasurementRows">측정 중...</div>
-</aside>
 <div class="background-stage" aria-hidden="true">
   <div class="background-layer" id="backgroundLayerA"></div>
   <div class="background-layer" id="backgroundLayerB"></div>
@@ -1280,33 +1266,6 @@ function getLayoutPanels() {
     ...document.querySelectorAll("#sections > .section")
   ];
 }
-const PANEL_MEASUREMENT_LABELS = {
-  hero:"메인 제목", toolbar:"전체 진행 현황", addForm:"퀘스트 추가",
-  daily:"일일 퀘스트", weekly:"주간 퀘스트", footer:"하단 정보"
-};
-let panelMeasurementFrame = 0;
-function updatePanelMeasurements() {
-  cancelAnimationFrame(panelMeasurementFrame);
-  panelMeasurementFrame = requestAnimationFrame(() => {
-    const output = document.getElementById("panelMeasurementRows");
-    if (!output) return;
-    const rows = getLayoutPanels().map(panel => {
-      const id = panel.dataset.layoutPanel || panel.dataset.sectionId;
-      const rect = panel.getBoundingClientRect();
-      const x = Math.round(rect.left);
-      const y = Math.round(rect.top);
-      const width = Math.round(rect.width);
-      const height = Math.round(rect.height);
-      return '<div class="panel-measurement-row"><span>'
-        + (PANEL_MEASUREMENT_LABELS[id] || id)
-        + '</span><span class="panel-measurement-values">X:' + x
-        + ' Y:' + y + ' W:' + width + ' H:' + height + '</span></div>';
-    });
-    output.innerHTML = rows.join("");
-  });
-}
-window.addEventListener("resize",updatePanelMeasurements,{passive:true});
-window.addEventListener("scroll",updatePanelMeasurements,{passive:true,capture:true});
 function captureLayoutPanelSizes() {
   const sizes = {};
   getLayoutPanels().forEach(panel => {
@@ -1317,7 +1276,6 @@ function captureLayoutPanelSizes() {
   return sizes;
 }
 function applyLayoutPositions() {
-  updatePanelMeasurements();
   const main = document.querySelector("main");
   const useCustomGrid = appState.layoutMode === "custom" && window.innerWidth > 700;
   main.classList.toggle("custom-layout",useCustomGrid);
