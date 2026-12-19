@@ -233,7 +233,7 @@
     background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
   }
   .section {
-    display:inline-block; vertical-align:top; position:relative; width:528px; min-width:0; height:368px; box-sizing:border-box; padding:0 21px 14px; overflow-y:auto; overflow-x:hidden;
+    display:inline-block; vertical-align:top; position:relative; width:416px; min-width:0; height:368px; box-sizing:border-box; padding:0 21px 14px; overflow-y:auto; overflow-x:hidden;
     border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line)); border-radius:4px;
     background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent);
     box-shadow:var(--card-shadow); isolation:isolate; backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
@@ -1472,7 +1472,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #17</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #18</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
