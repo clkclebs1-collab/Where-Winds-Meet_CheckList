@@ -509,11 +509,11 @@
         <h3 class="settings-card-title">자율배치 사용 방법</h3>
         <ol class="layout-help-list">
           <li>자율배치를 선택한 뒤 배치 편집을 시작합니다.</li>
-          <li>브라우저 화면에 맞춰 조정되는 6열 × 6행 격자에서 패널 상단의 이동 손잡이를 드래그합니다.</li>
+          <li>6열 × 6행 격자에서 패널 상단의 이동 손잡이를 드래그합니다. 패널의 너비와 높이는 고정됩니다.</li>
           <li>놓을 위치에 맞춰 패널이 자동 정렬됩니다. 다른 패널과 겹치는 위치는 허용되지 않습니다.</li>
           <li>배치 확정을 누르면 저장되고, 취소하면 편집 전 배치로 돌아갑니다.</li>
         </ol>
-        <p class="setting-description">패널 크기는 고정되어 있으며, 위치만 이동할 수 있습니다. 브라우저 화면 크기에 따라 격자 영역과 칸 크기가 자동으로 조정됩니다.</p>
+        <p class="setting-description">자율배치에서는 처음 전환할 때의 각 패널 너비와 높이를 저장해 고정합니다. 화면 크기나 위치가 바뀌어도 패널은 축소·확대되지 않으며, 내용이 길면 패널 내부에서 스크롤합니다.</p>
       </section>
     </div>
   </section>
@@ -1266,20 +1266,42 @@ function getLayoutPanels() {
     ...document.querySelectorAll("#sections > .section")
   ];
 }
+function captureLayoutPanelSizes() {
+  const sizes = {};
+  getLayoutPanels().forEach(panel => {
+    const id = panel.dataset.layoutPanel || panel.dataset.sectionId;
+    const rect = panel.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) sizes[id] = {width:Math.round(rect.width),height:Math.round(rect.height)};
+  });
+  return sizes;
+}
 function applyLayoutPositions() {
   const main = document.querySelector("main");
   const useCustomGrid = appState.layoutMode === "custom" && window.innerWidth > 700;
   main.classList.toggle("custom-layout",useCustomGrid);
   if (!useCustomGrid) {
-    getLayoutPanels().forEach(panel => { panel.style.gridColumn = ""; panel.style.gridRow = ""; });
+    getLayoutPanels().forEach(panel => {
+      panel.style.gridColumn = ""; panel.style.gridRow = "";
+      panel.style.width = ""; panel.style.height = "";
+      panel.style.justifySelf = ""; panel.style.alignSelf = "";
+      panel.style.overflowY = "";
+    });
     return;
   }
   getLayoutPanels().forEach(panel => {
     const id = panel.dataset.layoutPanel || panel.dataset.sectionId;
     const pos = getLayoutPosition(id);
+    const size = appState.layoutPositions[id] || {};
     if (!pos) return;
     panel.style.gridColumn = pos.col + " / span " + pos.colSpan;
     panel.style.gridRow = pos.row + " / span " + pos.rowSpan;
+    if (Number(size.width) > 0 && Number(size.height) > 0) {
+      panel.style.width = size.width + "px";
+      panel.style.height = size.height + "px";
+      panel.style.justifySelf = "start";
+      panel.style.alignSelf = "start";
+      panel.style.overflowY = id === "daily" || id === "weekly" ? "auto" : "visible";
+    }
   });
 }
 function getGridTrackIndex(position,start,tracks,gap) {
@@ -1301,7 +1323,14 @@ function layoutPositionIsAvailable(id, candidate) {
   });
 }
 function setLayoutMode(mode) {
-  appState.layoutMode = mode === "custom" ? "custom" : "centered";
+  const nextMode = mode === "custom" ? "custom" : "centered";
+  if (nextMode === "custom" && appState.layoutMode !== "custom") {
+    const sizes = captureLayoutPanelSizes();
+    Object.entries(sizes).forEach(([id,size]) => {
+      appState.layoutPositions[id] = {...(appState.layoutPositions[id] || DEFAULT_LAYOUT[id]),...size};
+    });
+  }
+  appState.layoutMode = nextMode;
   document.querySelectorAll('input[name="layoutMode"]').forEach(input => { input.checked = input.value === appState.layoutMode; });
   document.getElementById("startLayoutEdit").disabled = appState.layoutMode !== "custom";
   document.getElementById("layoutStatus").textContent = appState.layoutMode === "custom"
