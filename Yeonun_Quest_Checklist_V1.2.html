@@ -1091,6 +1091,11 @@ async function removeBackgroundImage(id) {
     scheduleBackgroundRotation();
     return;
   }
+  // 구버전 웹 배경 복원에 사용되는 값도 함께 정리해 삭제 항목이 재등록되지 않게 한다.
+  if (item.id === "legacy-url" && appState.imageUrl === item.url) {
+    appState.imageUrl = "";
+  }
+
   const cachedUrl = backgroundObjectUrls.get(item.id);
   if (cachedUrl) URL.revokeObjectURL(cachedUrl);
   backgroundObjectUrls.delete(item.id);
