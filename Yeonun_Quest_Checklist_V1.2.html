@@ -544,11 +544,6 @@ mobileSectionNav.addEventListener("click", event => {
   updateMobileSectionTabs();
 });
 let dragged = null;
-let draggedBackgroundId=null, backgroundDropTargetId=null;
-let backgroundGalleryRenderId=0, backgroundSelectionRequestId=0;
-let backgroundTransitionTimer=null, backgroundRotationTimer=null;
-let activeBackgroundLayer=0;
-const transitioningBackgroundIds=new Set();
 const backgroundLayers=[document.getElementById("backgroundLayerA"),document.getElementById("backgroundLayerB")];
 const backgroundGalleryElement=document.getElementById("backgroundGallery");
 function clearBackgroundDropIndicators(){
