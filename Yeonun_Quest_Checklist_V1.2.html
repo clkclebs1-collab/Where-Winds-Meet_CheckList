@@ -33,20 +33,26 @@
   main { position:relative; z-index:1; width:864px; margin:0 auto; }
   .hero {
     position:relative; width:864px; height:240px; min-height:240px; margin-left:auto; margin-right:auto; display:flex; align-items:flex-end; isolation:isolate;
-    overflow:hidden; border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
-    border-radius:5px; background:linear-gradient(115deg,#11191480 0%,#11191435 58%,#11191410 100%);
-    box-shadow:var(--card-shadow);
+    overflow:hidden; border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));
+    border-radius:4px; background:transparent;
+    box-shadow:var(--card-shadow); backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
   }
   .hero-topbar {
     position:absolute; z-index:3; top:25px; left:38px; right:38px;
     display:flex; align-items:center; justify-content:space-between; min-height:40px;
   }
-  .hero::before { content:""; position:absolute; z-index:-1; inset:0; background:var(--hero-shade); }
-  .hero.use-panel-settings { backdrop-filter:blur(var(--hero-panel-blur,0px)); -webkit-backdrop-filter:blur(var(--hero-panel-blur,0px)); }
-  .hero.use-panel-settings::before { background:linear-gradient(115deg,#111914 0%,#111914 58%,#111914 100%); opacity:var(--hero-panel-opacity,0); }
+  .hero::before {
+    content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+    background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent),var(--card-sheen);
+  }
+  .hero.use-panel-settings { backdrop-filter:blur(var(--hero-panel-blur,var(--panel-blur))); -webkit-backdrop-filter:blur(var(--hero-panel-blur,var(--panel-blur))); }
+  .hero.use-panel-settings::before {
+    background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent),var(--card-sheen);
+    opacity:var(--hero-panel-opacity,1);
+  }
   .hero::after {
-    content:""; position:absolute; z-index:-1; inset:12px; border:1px solid #ffffff30;
-    border-radius:2px; pointer-events:none;
+    content:""; position:absolute; z-index:-1; top:0; left:21px; right:21px; height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.5; pointer-events:none;
   }
   .hero-copy { position:relative; padding:76px 38px 29px; max-width:680px; }
   .eyebrow {
