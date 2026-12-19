@@ -94,6 +94,16 @@
   .settings-background-layout { display:flex; flex-wrap:nowrap; gap:8px; align-items:stretch; overflow-x:auto; padding-bottom:4px; }
   .settings-background-layout > .settings-card { flex:0 0 400px; width:400px; }
 
+  .ui-grid-toggle { position:fixed; z-index:32; right:12px; bottom:12px; padding:8px 12px; border:1px solid #d7aa5780; border-radius:6px; background:#17110df0; color:#fff0c7; font-size:11px; font-weight:800; cursor:pointer; }
+  .ui-grid-overlay { position:fixed; z-index:25; inset:0; pointer-events:none; display:none; background-image:linear-gradient(to right,#d7aa5740 1px,transparent 1px),linear-gradient(to bottom,#d7aa5740 1px,transparent 1px); background-size:16px 16px; }
+  body.ui-grid-visible .ui-grid-overlay { display:block; }
+  body.ui-layout-editing .layout-panel { cursor:move; outline:1px dashed #e4b85f; outline-offset:2px; touch-action:none; user-select:none; }
+  body.ui-layout-editing .layout-panel.layout-dragging { z-index:40!important; outline:2px solid #ffd477; box-shadow:0 0 0 4px #d7aa5733; }
+  .layout-panel { transform:translate(var(--layout-x,0px),var(--layout-y,0px)); }
+  .ui-layout-card { margin-top:12px; }
+  .ui-layout-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .ui-layout-actions button { border:1px solid var(--line); border-radius:7px; padding:8px 12px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
+  .ui-layout-status { margin:9px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
   .settings-card {
     min-width:0; padding:15px; border:1px solid var(--line-soft); border-radius:10px;
     background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
@@ -380,6 +390,8 @@
 </head>
 <body>
 <div class="ui-size-monitor" id="uiSizeMonitor" aria-live="off"><button class="ui-size-refresh" id="refreshUiSize" type="button">크기 갱신</button><div id="uiSizeResults">크기 갱신 버튼을 눌러주세요.</div></div>
+<button class="ui-grid-toggle" id="toggleUiGrid" type="button" aria-pressed="false">격자 OFF</button>
+<div class="ui-grid-overlay" id="uiGridOverlay" aria-hidden="true"></div>
 <div class="background-stage" aria-hidden="true">
   <div class="background-layer" id="backgroundLayerA"></div>
   <div class="background-layer" id="backgroundLayerB"></div>
@@ -424,6 +436,15 @@
           <output class="setting-value" id="panelBlurValue" for="panelBlur">10px</output>
         </div>
         <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
+      </section>
+      <section class="settings-card ui-layout-card" aria-label="UI 위치 설정">
+        <h3 class="settings-card-title">UI 위치 설정</h3>
+        <div class="ui-layout-actions">
+          <button id="startUiLayout" type="button">UI 위치 편집</button>
+          <button id="finishUiLayout" type="button" hidden>배치 완료</button>
+          <button id="resetUiLayout" type="button">위치 초기화</button>
+        </div>
+        <p class="ui-layout-status" id="uiLayoutStatus">UI 위치 편집을 누른 뒤 각 패널을 드래그해 이동할 수 있습니다. 위치는 16px 단위로 정렬되어 자동 저장됩니다.</p>
       </section>
       </div>
     </div>
@@ -524,7 +545,7 @@
   </div>
 </main>
 <script>
-const QUEST_DATA_KEY="yqc-quest-data", UI_SETTINGS_KEY="yqc-ui-settings", BACKGROUND_IMAGES_KEY="yqc-yeonun-background-images", BACKGROUND_SETTINGS_KEY="yqc-background-settings";
+const QUEST_DATA_KEY="yqc-quest-data", UI_SETTINGS_KEY="yqc-ui-settings", BACKGROUND_IMAGES_KEY="yqc-yeonun-background-images", BACKGROUND_SETTINGS_KEY="yqc-background-settings", UI_LAYOUT_KEY="yqc-ui-layout";
 const MAX_BACKGROUND_IMAGES=10, MAX_BACKGROUND_BYTES=100*1024*1024;
 const TITLE_IMAGES = {
   main: "data:image/webp;base64,UklGRtgHAABXRUJQVlA4TMsHAAAv/oATENenoG0bxvzRlsUugKkfcwJJW3j3xDJ4hmAbQY3DAMEv+OP//5Bb//8euxtsku6mDtqg2Npt0LC2bdu2bQS17Qa1bdt2km283fu/z5nZmeckOee8GNH/CaD/+/9fep3cDTmJ5qduX9g8vKImG2mXCXyPH++nzSHoh30DgC8bmuiyvs4LZ/WtpqHSMWC/RhXNERDlWQ/BdYq491lz7WNyxvdH+6cHatXT6jmAr5saUrsksDtzCERjBCYpEHrUCqnvR7mohRxnZALAaAqyMIMVafgh7dkS36woaO7FD+lJj7d1dZVCj5mWsrlsAYCkhdVdnUoNfwkAL4PVQtTAAmAx0VWmoSIe+wH8iWtpr4riMX9+f7q40FmO2tchbl5olHCUCZHLcAsAjrqRoP0SAMiorxq6CWAiUTwTrAhR7zQA+DzOQYluTXxddEQavaubt6lcteBajVp0Grr8qhWCw2zTrrACiKrg5DPODOBtNbE4JliuwwBwwoHEFwKA2cRFWTcJIeNH9m6Yn4jOARhFFMcDtWSAJUq0SICClueBNmm2AEBXYsv+BGAO5KEZAKR4kUT7JwCwlYvZn0eUN+qIyND0OwCkBXJGZoEBSpDXXpFTU3s2CqtaqkihAka9luQeAgARJNwCAD7m42AHs4Mkj2SStDwYrsPWAM4ag31spwhRyBGBfsRhvmQAFg8Rugyb5brPjJUWzMCNBzKcEEkXmEd86e4LNCDFX3MzDABOk/gAEeuL2MgXSjxlRkvzEyjIBWkHvbNsa17YnswAEuw4Gwb2ACn/iptDzCIJZQQujipIRHFKHGe2SOvD/CBetfmITQcQQ3wVNzM/vFURuCFqemujbXeYERKcBAKJVWQUk+wpRXOdieBG2BkAevGlvwYA1kbEn2ud1RkAkFjPprvMEAkOAiHK5XoDAEftJYwHgE/uPCyDjSm5+doM9vHgECMn5zbuOnzi4q0n78wQ32dTDDNDgknAV0qQTFT6KwDE5hPSTQWAxCrEZfAFAObdo5uXawMggrhaAHapYXyi9eW+KSH2yolaM1ISf3z5npCcYX3kb9No5pCEnswDklJJLjJdBICfM6sZ9KaBDwHgtol4DYiekouIaBhgMXE1B+w8IvKMB4Df+1vrFToxoWvtsu5OpKhHGoDU3GInGeklZSNt56uQ/KKXHXEfCawmjuzWAkB6D2K1s6xgf03Po0h/4nECAMwRqQcAvyzA1/iVY+8yeeUjouL9N178YLYkvDw805/UeBkphTjKfwwAHlQi0bYZDPCrpRIDudDtB5DZTKDkFwApgWVm1tMS0R4AycS5T/Tu7RuXDCjKhzYZ/YiINC5cBL8HkDpTTxIbpwoA0xQYzAXZrwdgWVJGX3hEIoDPISS6BsBNfjQunkH996VD0NKbC+pTu2izidvuvJ/AgfP8TMCytShJr5kohFD5hvJB1OQOxDOiCpD4LACLpDn9ArfzlNEYC5cNaTt+w9VkwHq2iyMp1/QVkBRVnGyu/EkoSr7hNgQ+TU35dmdXO41tRGHzL31MT3l1cKgbSe0OoJ40qnxNIcvvHx9ePLh58fBkJ7k0b2Dj3Ym+xCrU4DIyj/XORXK6HxdYLctTZrKIxuBdc/QZiM6QQ+aSwFOtDaTt+VLg7fG10/s2Dylb2LW+gI54rXxXWhUSVaT0pZdrO+Uj2dvfAp6VkGWwFYDl1ZuP3xKSMyDdMo4bOp0cRrbbddw5raaRJNbmjOxGfwWQfvIm48qFMQ8p7FFKR/IGRFy4efFk7L5t6yKWzJk6dmjfbh1aNq4TGlA5L/GrNxCH3BE5Db72I5QWSnDIU7jkTSVyvCoQFiidAKnZW9HgWrXCAsu7a1SjVYmr6arAr7TsLvwGhH/P4kEb2r5rl3ZNg30EajI/SC2k6//hfqvcdC67Iyq5NIXBfR5KHcyE4DsvIgph7qjFSERaDZGqjFG7t0RM7eCmOqIyCcwZHogKLUhnEERE5ZmtKpjLOJEoM0IVHoPeQDAlnBtj5O4tEVM7uMlAh5k4Poi6C5iIKD/TRQUzAVh10vrKol83o0X5fI4asjcU8DKV9wut27RN175Dx06dsyRi/Z6TbyFxJifFxn2AYEq4DNu5Ki/gS0T0BfiiV8FUAF9JWgeR6pJoSAr4TInxEtCvm9GyYgG9huwNBbxM5f1C6zZt07Xv0LFT5yyJWL/3/CdInKmykgJFmXVIDyUVjgRww4YaIhWlkc9uMeu7cztWTB3Ws13TOiF+5U1eBYwOJGN/M/hMifHKEoozBceWJzV2BrBEQgwAk4jJBqJKOyz4vL57RT3x6bHhj0j6qwt7V80d3a9T87qhfuVNXgWMDqSsbbl69+7awt9ZEROj1uoA6krYBCRoRYw2EXnWtiOeS6xJw6N5Tby1xLtNJS6DTVumRElpRZo2qhdYkB+9GQ+0EuYC8US0C4CZssC8fqTKLcwVDRE5uvv1i7FANFyB0lK07X6CvVeLFxp2vQJJbAn0IaJoANezArVW2P48BUhNzYBka9IZb1m8BerrnHO7eZsq1+ix4jVEX3Njo+OV845ENBfAguyL7ZAK0YynMcuHNCxuR3L3fwN5La/Gq0O0L4A62RvXRWrVCvGvVKaYl1seF3vKIqsCj7Q5pqz52u8g+kvv6Er/9/+/sAIA",
@@ -577,6 +598,19 @@ function save(){
  localStorage.setItem(BACKGROUND_SETTINGS_KEY,JSON.stringify({autoBackground:appState.autoBackground,backgroundInterval:appState.backgroundInterval,backgroundEffect:appState.backgroundEffect,backgroundDuration:appState.backgroundDuration,backgroundOrder:appState.backgroundOrder}));
 }
 const root = document.getElementById("sections");
+const layoutPanels=[document.getElementById("heroPanel"),document.querySelector(".toolbar"),document.getElementById("sections"),document.querySelector(".footer")];
+layoutPanels.forEach(panel=>panel.classList.add("layout-panel"));
+let uiLayoutOffsets=(()=>{try{const v=JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}})();
+let uiLayoutEditing=false;
+function applyUiLayout(){layoutPanels.forEach(panel=>{const key=panel.id||panel.classList[0],p=uiLayoutOffsets[key]||{};panel.style.setProperty("--layout-x",(Number(p.x)||0)+"px");panel.style.setProperty("--layout-y",(Number(p.y)||0)+"px");});}
+function setUiLayoutEditing(active){uiLayoutEditing=active;document.body.classList.toggle("ui-layout-editing",active);document.getElementById("startUiLayout").hidden=active;document.getElementById("finishUiLayout").hidden=!active;document.getElementById("uiLayoutStatus").textContent=active?"각 패널을 드래그해 이동하세요. 16px 격자에 맞춰 놓이며, 배치 완료를 누르면 편집 모드가 종료됩니다.":"UI 위치 편집을 누른 뒤 각 패널을 드래그해 이동할 수 있습니다. 위치는 16px 단위로 정렬되어 자동 저장됩니다.";}
+function saveUiLayout(){localStorage.setItem(UI_LAYOUT_KEY,JSON.stringify(uiLayoutOffsets));}
+applyUiLayout();
+document.getElementById("toggleUiGrid").addEventListener("click",()=>{const on=document.body.classList.toggle("ui-grid-visible");const b=document.getElementById("toggleUiGrid");b.textContent=on?"격자 ON":"격자 OFF";b.setAttribute("aria-pressed",String(on));});
+document.getElementById("startUiLayout").addEventListener("click",()=>{setUiLayoutEditing(true);setSettingsOpen(false);});
+document.getElementById("finishUiLayout").addEventListener("click",()=>setUiLayoutEditing(false));
+document.getElementById("resetUiLayout").addEventListener("click",()=>{uiLayoutOffsets={};saveUiLayout();applyUiLayout();});
+layoutPanels.forEach(panel=>{panel.addEventListener("pointerdown",event=>{if(!uiLayoutEditing||event.button!==0||event.target.closest("button,input,select,textarea,a,label"))return;const key=panel.id||panel.classList[0],start=uiLayoutOffsets[key]||{x:0,y:0},sx=event.clientX,sy=event.clientY;panel.setPointerCapture(event.pointerId);panel.classList.add("layout-dragging");const move=e=>{const x=Math.round((Number(start.x||0)+e.clientX-sx)/16)*16,y=Math.round((Number(start.y||0)+e.clientY-sy)/16)*16;panel.style.setProperty("--layout-x",x+"px");panel.style.setProperty("--layout-y",y+"px");panel.dataset.pendingX=x;panel.dataset.pendingY=y;};const end=()=>{panel.classList.remove("layout-dragging");uiLayoutOffsets[key]={x:Number(panel.dataset.pendingX)||0,y:Number(panel.dataset.pendingY)||0};delete panel.dataset.pendingX;delete panel.dataset.pendingY;saveUiLayout();panel.removeEventListener("pointermove",move);panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);};panel.addEventListener("pointermove",move);panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);event.preventDefault();});});
 const mobileSectionNav = document.getElementById("mobileSectionNav");
 let activeMobileSection = "daily";
 function updateMobileSectionTabs() {
@@ -1418,7 +1452,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #14</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #15</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
