@@ -91,6 +91,9 @@
     background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
   }
   .settings-card-title { margin:0 0 13px; font-size:13px; font-weight:800; letter-spacing:.02em; }
+  .background-settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+  .background-settings-header .settings-card-title { margin:0; }
+  .background-settings-header .setting-switch { flex:0 0 auto; margin:0; white-space:nowrap; }
   .setting-value-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; font-size:12px; }
   .setting-value-row label { font-size:12px; }
   .setting-value { color:var(--accent-bright); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -103,12 +106,15 @@
   .settings-url-row { margin-top:11px; }
   .settings-url-row[hidden] { display:none; }
   .settings-actions { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .background-reset-actions { justify-content:flex-end; margin-top:-4px; }
   .settings-actions button,.file-label {
     min-height:38px; border:1px solid var(--line); border-radius:8px; padding:8px 11px;
     background:var(--surface-raised); color:var(--ink); font-size:11px;
     transition:border-color .2s,background .2s;
   }
   .settings-actions button:hover,.file-label:hover { border-color:var(--accent); }
+  .settings-actions .settings-reset { border-color:#9a5548; color:#e7aaa0; }
+  .settings-actions .settings-reset:hover { border-color:#d98578; background:#d9857812; }
   .file-label { display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; }
   .file-label input { display:none; }
   .background-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; max-height:265px; overflow:auto; padding:2px 2px 4px; }
@@ -122,28 +128,35 @@
   .background-select img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#100c08; }
   .background-meta { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:7px 8px; font-size:10px; }
   .background-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .background-name.is-disabled { text-decoration:line-through; opacity:.6; }
   .background-current { flex:0 0 auto; color:var(--accent-bright); font-size:9px; font-weight:800; }
   .background-toggle,.background-remove { position:absolute; top:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:0; border-radius:0; background:transparent; color:#fff; cursor:pointer; }
   .background-toggle { left:5px; }
   .background-toggle.is-disabled { color:#c2c2c2; }
   .background-remove { right:5px; }
-  .background-toggle:hover:not(.is-locked),.background-remove:hover { color:var(--accent-bright); }
+  .background-toggle:hover:not(.is-locked) { color:var(--accent-bright); }
+  .background-remove:hover:not(.is-locked) { color:#ff8585; }
   .background-toggle.is-locked,
+  .background-remove.is-locked,
   .background-toggle.is-locked:hover,
+  .background-remove.is-locked:hover,
   .background-toggle.is-locked:active,
+  .background-remove.is-locked:active,
   .background-toggle.is-locked:focus,
-  .background-toggle.is-locked:focus-visible {
+  .background-remove.is-locked:focus,
+  .background-toggle.is-locked:focus-visible,
+  .background-remove.is-locked:focus-visible {
     color:#fff !important;
     opacity:1 !important;
     filter:none !important;
     cursor:not-allowed;
   }
-  .background-toggle.is-locked .background-icon {
+  .background-toggle.is-locked .background-icon,
+  .background-remove.is-locked .background-icon {
     stroke:#fff !important;
     opacity:1 !important;
     filter:drop-shadow(0 1px 2px #000b) !important;
   }
-  .background-remove:hover { color:#ff8585; }
   .background-icon { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000b); }
   .background-toggle:focus-visible,.background-remove:focus-visible { outline:2px solid var(--accent-bright); outline-offset:1px; }
   .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
@@ -381,11 +394,12 @@
         <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
       </section>
 
-      <section class="settings-card" aria-label="배경 이미지 관리">
-        <h3 class="settings-card-title">배경 이미지 관리</h3>
+      <section class="settings-card" aria-label="배경 이미지 설정">
+        <h3 class="settings-card-title">배경 이미지 설정</h3>
         <div class="settings-actions">
           <label class="file-label">PC에서 이미지 추가<input id="imageFile" type="file" accept="image/*" multiple></label>
           <button id="openUrlInput" type="button">웹 이미지 주소 추가</button>
+          <button id="resetBackgroundImages" type="button">설정 초기화</button>
         </div>
         <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
           <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
@@ -395,8 +409,11 @@
       </section>
 
       <section class="settings-card" aria-label="배경 전환 설정">
-        <h3 class="settings-card-title">배경 전환 설정</h3>
-        <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
+        <div class="background-settings-header">
+          <h3 class="settings-card-title">배경 전환 설정</h3>
+          <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
+        </div>
+        <div class="settings-actions background-reset-actions"><button id="resetBackgroundSettings" type="button">설정 초기화</button></div>
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
             <select id="backgroundInterval">
@@ -463,11 +480,12 @@
 
   <div class="footer">
     <span>체크 상태와 순서는 브라우저에 자동 저장됩니다.</span>
-    <button class="reset" id="reset" type="button">기본값으로 돌아가기</button>
+    <button class="reset" id="reset" type="button">목록 초기화</button>
   </div>
 </main>
 <script>
-const APP_STATE_KEY = "yeonun-quest-app-state-v1";
+const QUEST_DATA_KEY="yqc-quest-data", UI_SETTINGS_KEY="yqc-ui-settings", BACKGROUND_IMAGES_KEY="yqc-yeonun-background-images", BACKGROUND_SETTINGS_KEY="yqc-background-settings";
+const MAX_BACKGROUND_IMAGES=10, MAX_BACKGROUND_BYTES=100*1024*1024;
 const TITLE_IMAGES = {
   main: "data:image/webp;base64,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",
   daily: "data:image/webp;base64,UklGRrgBAABXRUJQVlA4TKwBAAAvN4AHEN9jIG2b+Pd5IWf7NYz8OCts27aNVR5JajZtG7KmrfoG3gx4AkEAwABaQm1CIAgFMD4EITAAAAMBFAIIfnRwehCECbWY8dYmfAi3nOeF4JsGoxCINIyFHiUAbEmSTVt9bNs2r23btm3v+fujta7vfYvov9G2bVI0Zu0M/Gknk36ARKPiqv5mr0PxLok94SxcH/YpqzONntwfNCmBAL3JeSQ1UnYJq/5aEOP5Q9LQRGsySOmeV6KTQxQbbRYdXFTTAIxTH4AlqoOE7nklmWcigXbEu+eSWq1TFkA3jZXjlrgzhlbKgNEkdQOYp7pSN5wSxcD9Zt/WrZaV5fIupm+kDRnEdMItkQLLHWAF6+Tp41GbGsD9HLdEYvCt9/f4K+PZapRTsk1EdBAB2HWGxBK1wdU7luOUqIfOemkEIvUBs/jK1UxPe8sJzfJLwjS1T4LASmuRiGQag/mYvDyS6oaVKT3zsC1S5YQGfkmQugDsHkvoDjX3Sn61FO+SeCgNYGtBQhesXHK9f/BwM88tEQ3JAAzn8bRWu+mXqndMcEkYOyrik+YQ418xAA==",
@@ -475,8 +493,6 @@ const TITLE_IMAGES = {
 };
 document.querySelector(".hero-title-image").src = TITLE_IMAGES.main;
 const DEFAULT_IMAGE = "https://cdn1.epicgames.com/spt-assets/a55e4c8b015d445195aab2f028deace6/where-winds-meet-ykcl0.jpg";
-const IMAGE_DB = "yeonun-quest-settings";
-const IMAGE_STORE = "images";
 const makeId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
 const DEFAULT_TASKS = {
   daily: ["문파 퀘스트","기사 쓰기","체포 퀘스트","거위 치료","취독산 공장"],
@@ -489,87 +505,37 @@ function createDefaultData() {
   ];
 }
 
-// Read only the current unified key. Old separate keys are never imported.
-let storedAppState = {};
-try {
-  const parsed = JSON.parse(localStorage.getItem(APP_STATE_KEY));
-  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) storedAppState = parsed;
-} catch (error) {
-  console.warn("통합 저장 데이터 읽기 실패", error);
-}
-
+function readStoredObject(key){try{const v=JSON.parse(localStorage.getItem(key));return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){console.warn("저장 데이터 읽기 실패:",key,e);return {}}}
+const storedQuestData=readStoredObject(QUEST_DATA_KEY), storedUiSettings=readStoredObject(UI_SETTINGS_KEY), storedBackgroundImages=readStoredObject(BACKGROUND_IMAGES_KEY), storedBackgroundSettings=readStoredObject(BACKGROUND_SETTINGS_KEY);
 let data;
-try {
-  data = Array.isArray(storedAppState.tasks) ? storedAppState.tasks : createDefaultData();
-
-  // Keep only the current two standard sections; discard legacy section records.
-  const seenSections = new Set();
-  data = data.filter(section => {
-    if (!section || !["daily", "weekly"].includes(section.id) || seenSections.has(section.id)) return false;
-    seenSections.add(section.id);
-    return true;
-  });
-
-  // Restore a standard section if it is missing from the saved state.
-  for (const base of createDefaultData()) if (!data.some(section => section.id === base.id)) data.push(base);
-
-  // Remove duplicate task labels within each category.
-  data.forEach(section => {
-    const seenTasks = new Set();
-    section.tasks = (Array.isArray(section.tasks) ? section.tasks : []).filter(task => {
-      const key = String(task.text || "").trim();
-      if (!key || seenTasks.has(key)) return false;
-      seenTasks.add(key);
-      return true;
-    });
-  });
-} catch {
-  data = createDefaultData();
-}
-
-const appState = {
-  tasks: data,
-  imageUrl: typeof storedAppState.imageUrl === "string" ? storedAppState.imageUrl : "",
-  resetPeriods: storedAppState.resetPeriods && typeof storedAppState.resetPeriods === "object"
-    ? storedAppState.resetPeriods
-    : {},
-  includeHeroPanel: storedAppState.includeHeroPanel === true,
-  panelTransparencyDefaultVersion: 2,
-  panelTransparency: Number.isFinite(Number(storedAppState.panelTransparency))
-    ? Math.max(0, Math.min(100, storedAppState.panelTransparencyDefaultVersion === 2
-      ? Number(storedAppState.panelTransparency)
-      : (Number(storedAppState.panelTransparency) === 15 ? 0 : Number(storedAppState.panelTransparency))))
-    : 0,
-  panelBlur: Number.isFinite(Number(storedAppState.panelBlur))
-    ? Math.max(0, Math.min(10, Number(storedAppState.panelBlur)))
-    : (storedAppState.panelBlurEnabled === false ? 0 : 10),
-  backgroundImages: Array.isArray(storedAppState.backgroundImages)
-    ? storedAppState.backgroundImages.filter(item => item && typeof item.id === "string"
-      && ((item.type === "url" && typeof item.url === "string")
-        || (item.type === "local" && typeof item.storageKey === "string")))
-      .map(item => ({...item, rotationEnabled:item.rotationEnabled !== false})).slice(0, 20)
-    : [],
-  activeBackgroundId: typeof storedAppState.activeBackgroundId === "string" ? storedAppState.activeBackgroundId : "",
-  autoBackground: storedAppState.autoBackground === true,
-  autoBackgroundManualOff: storedAppState.autoBackgroundManualOff === true,
-  backgroundInterval: [5, 10, 30, 60, 180, 300].includes(Number(storedAppState.backgroundInterval))
-    ? Number(storedAppState.backgroundInterval) : 60,
-  backgroundEffect: ["fade", "slide", "zoom", "none"].includes(storedAppState.backgroundEffect)
-    ? storedAppState.backgroundEffect : "fade",
-  backgroundDuration: storedAppState.backgroundDurationVersion === 2
-    && [1000, 2000, 3000, 4000, 5000].includes(Number(storedAppState.backgroundDuration))
-    ? Number(storedAppState.backgroundDuration) : 2000,
-  backgroundDurationVersion: 2,
-  backgroundOrder: storedAppState.backgroundOrder === "random" ? "random" : "sequential"
+try{
+ data=Array.isArray(storedQuestData.tasks)?storedQuestData.tasks:createDefaultData();
+ const seenSections=new Set(); data=data.filter(x=>{if(!x||!["daily","weekly"].includes(x.id)||seenSections.has(x.id))return false;seenSections.add(x.id);return true});
+ for(const base of createDefaultData())if(!data.some(x=>x.id===base.id))data.push(base);
+ data.forEach(section=>{const seen=new Set();section.tasks=(Array.isArray(section.tasks)?section.tasks:[]).filter(task=>{const key=String(task.text||"").trim();if(!key||seen.has(key))return false;seen.add(key);return true})});
+}catch{data=createDefaultData()}
+const appState={
+ tasks:data, resetPeriods:storedQuestData.resetPeriods&&typeof storedQuestData.resetPeriods==="object"?storedQuestData.resetPeriods:{},
+ includeHeroPanel:storedUiSettings.includeHeroPanel===true,
+ panelTransparency:Number.isFinite(Number(storedUiSettings.panelTransparency))?Math.max(0,Math.min(100,Number(storedUiSettings.panelTransparency))):0,
+ panelBlur:Number.isFinite(Number(storedUiSettings.panelBlur))?Math.max(0,Math.min(10,Number(storedUiSettings.panelBlur))):10,
+ backgroundImages:Array.isArray(storedBackgroundImages.images)?storedBackgroundImages.images.filter(x=>x&&typeof x.id==="string"&&((x.type==="url"&&typeof x.url==="string")||(x.type==="local"&&typeof x.dataUrl==="string"))).slice(0,MAX_BACKGROUND_IMAGES):[],
+ activeBackgroundId:typeof storedBackgroundImages.activeBackgroundId==="string"?storedBackgroundImages.activeBackgroundId:"default",
+ autoBackground:storedBackgroundSettings.autoBackground===true,
+ backgroundInterval:[5,10,30,60,180,300].includes(Number(storedBackgroundSettings.backgroundInterval))?Number(storedBackgroundSettings.backgroundInterval):60,
+ backgroundEffect:["fade","slide","zoom","none"].includes(storedBackgroundSettings.backgroundEffect)?storedBackgroundSettings.backgroundEffect:"fade",
+ backgroundDuration:[1000,2000,3000,4000,5000].includes(Number(storedBackgroundSettings.backgroundDuration))?Number(storedBackgroundSettings.backgroundDuration):2000,
+ backgroundOrder:storedBackgroundSettings.backgroundOrder==="random"?"random":"sequential"
 };
-
-function save() {
-  appState.tasks = data;
-  localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
+if(!appState.backgroundImages.some(x=>x.id==="default"&&x.builtin))appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true});
+appState.backgroundImages=appState.backgroundImages.slice(0,MAX_BACKGROUND_IMAGES);
+if(!appState.backgroundImages.some(x=>x.id===appState.activeBackgroundId))appState.activeBackgroundId="default";
+function save(){
+ appState.tasks=data;
+ localStorage.setItem(QUEST_DATA_KEY,JSON.stringify({tasks:data,resetPeriods:appState.resetPeriods}));
+ localStorage.setItem(UI_SETTINGS_KEY,JSON.stringify({includeHeroPanel:appState.includeHeroPanel,panelTransparency:appState.panelTransparency,panelBlur:appState.panelBlur}));
+ localStorage.setItem(BACKGROUND_SETTINGS_KEY,JSON.stringify({autoBackground:appState.autoBackground,backgroundInterval:appState.backgroundInterval,backgroundEffect:appState.backgroundEffect,backgroundDuration:appState.backgroundDuration,backgroundOrder:appState.backgroundOrder}));
 }
-
-// Save the current application state under the single unified key.
-save();
 const root = document.getElementById("sections");
 const mobileSectionNav = document.getElementById("mobileSectionNav");
 let activeMobileSection = "daily";
@@ -590,139 +556,44 @@ mobileSectionNav.addEventListener("click", event => {
   updateMobileSectionTabs();
 });
 let dragged = null;
-const backgroundObjectUrls = new Map();
-let draggedBackgroundId = null;
-let backgroundDropTargetId = null;
-
-function clearBackgroundDropIndicators() {
-  const gallery = document.getElementById("backgroundGallery");
-  gallery.querySelectorAll(".background-card").forEach(card => {
-    card.classList.remove("drag-swap-target");
-  });
-  backgroundDropTargetId = null;
+const backgroundLayers=[document.getElementById("backgroundLayerA"),document.getElementById("backgroundLayerB")];
+const backgroundGalleryElement=document.getElementById("backgroundGallery");
+function clearBackgroundDropIndicators(){
+ backgroundGalleryElement.querySelectorAll(".background-card").forEach(card=>card.classList.remove("drag-swap-target"));
+ backgroundDropTargetId=null;
 }
-function findBackgroundDropTarget(clientX, clientY) {
-  const gallery = document.getElementById("backgroundGallery");
-  const cards = Array.from(gallery.querySelectorAll(".background-card"))
-    .filter(card => card.dataset.backgroundId !== draggedBackgroundId);
-  if (!cards.length) return null;
-  let target = null;
-  let closestDistance = Infinity;
-  for (const card of cards) {
-    const rect = card.getBoundingClientRect();
-    const dx = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
-    const dy = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
-    const distance = dx * dx + dy * dy;
-    if (distance < closestDistance) {
-      closestDistance = distance;
-      target = card;
-    }
-  }
-  return target ? {id:target.dataset.backgroundId, card:target} : null;
+function findBackgroundDropTarget(clientX,clientY){
+ const cards=Array.from(backgroundGalleryElement.querySelectorAll(".background-card")).filter(card=>card.dataset.backgroundId!==draggedBackgroundId);
+ if(!cards.length)return null;let target=null,closest=Infinity;
+ for(const card of cards){const r=card.getBoundingClientRect(),dx=clientX<r.left?r.left-clientX:clientX>r.right?clientX-r.right:0,dy=clientY<r.top?r.top-clientY:clientY>r.bottom?clientY-r.bottom:0,d=dx*dx+dy*dy;if(d<closest){closest=d;target=card}}
+ return target?{id:target.dataset.backgroundId,card:target}:null;
 }
-function swapBackgroundImages(sourceId, targetId) {
-  if (!sourceId || !targetId || sourceId === targetId) return;
-  const sourceIndex = appState.backgroundImages.findIndex(item => item.id === sourceId);
-  const targetIndex = appState.backgroundImages.findIndex(item => item.id === targetId);
-  if (sourceIndex < 0 || targetIndex < 0) return;
-  const sourceItem = appState.backgroundImages[sourceIndex];
-  appState.backgroundImages[sourceIndex] = appState.backgroundImages[targetIndex];
-  appState.backgroundImages[targetIndex] = sourceItem;
-  save();
-  renderBackgroundGallery();
-  scheduleBackgroundRotation();
+function swapBackgroundImages(sourceId,targetId){
+ if(!sourceId||!targetId||sourceId===targetId)return;
+ const from=appState.backgroundImages.findIndex(x=>x.id===sourceId),to=appState.backgroundImages.findIndex(x=>x.id===targetId);
+ if(from<0||to<0)return;
+ const moved=appState.backgroundImages[from];appState.backgroundImages[from]=appState.backgroundImages[to];appState.backgroundImages[to]=moved;
+ saveBackgroundData();renderBackgroundGallery();scheduleBackgroundRotation(true);
 }
-const backgroundGalleryElement = document.getElementById("backgroundGallery");
-backgroundGalleryElement.addEventListener("dragover", event => {
-  if (!draggedBackgroundId) return;
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-  const target = findBackgroundDropTarget(event.clientX, event.clientY);
-  clearBackgroundDropIndicators();
-  if (!target) return;
-  backgroundDropTargetId = target.id;
-  target.card.classList.add("drag-swap-target");
+backgroundGalleryElement.addEventListener("dragover",event=>{
+ if(!draggedBackgroundId)return;event.preventDefault();event.dataTransfer.dropEffect="move";
+ const target=findBackgroundDropTarget(event.clientX,event.clientY);clearBackgroundDropIndicators();if(!target)return;backgroundDropTargetId=target.id;target.card.classList.add("drag-swap-target");
 });
-backgroundGalleryElement.addEventListener("drop", event => {
-  if (!draggedBackgroundId) return;
-  event.preventDefault();
-  const sourceId = draggedBackgroundId;
-  const targetId = backgroundDropTargetId;
-  clearBackgroundDropIndicators();
-  swapBackgroundImages(sourceId, targetId);
+backgroundGalleryElement.addEventListener("drop",event=>{
+ if(!draggedBackgroundId)return;event.preventDefault();const source=draggedBackgroundId,target=backgroundDropTargetId;clearBackgroundDropIndicators();swapBackgroundImages(source,target);
 });
-backgroundGalleryElement.addEventListener("dragleave", event => {
-  if (backgroundGalleryElement.contains(event.relatedTarget)) return;
-  clearBackgroundDropIndicators();
+backgroundGalleryElement.addEventListener("dragleave",event=>{
+ if(backgroundGalleryElement.contains(event.relatedTarget))return;clearBackgroundDropIndicators();
 });
-const backgroundLayers = [
-  document.getElementById("backgroundLayerA"),
-  document.getElementById("backgroundLayerB")
-];
-let activeBackgroundLayer = 0;
-let backgroundTransitionTimer = null;
-let backgroundRotationTimer = null;
-let backgroundGalleryRenderId = 0;
-
-function openImageDb() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(IMAGE_DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(IMAGE_STORE);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-async function saveLocalImage(file, storageKey) {
-  const db = await openImageDb();
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IMAGE_STORE, "readwrite");
-      tx.objectStore(IMAGE_STORE).put(file, storageKey);
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error("이미지 저장에 실패했습니다."));
-    });
-  } finally {
-    db.close();
-  }
-}
-async function readLocalImage(storageKey) {
-  const db = await openImageDb();
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(IMAGE_STORE, "readonly");
-      const request = tx.objectStore(IMAGE_STORE).get(storageKey);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-async function deleteSavedLocalImage(storageKey) {
-  const db = await openImageDb();
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IMAGE_STORE, "readwrite");
-      tx.objectStore(IMAGE_STORE).delete(storageKey);
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error("저장된 이미지 삭제에 실패했습니다."));
-    });
-  } finally {
-    db.close();
-  }
-}
-async function getBackgroundSource(item) {
-  if (!item) return "";
-  if (item.type === "url") return item.url;
-  if (backgroundObjectUrls.has(item.id)) return backgroundObjectUrls.get(item.id);
-  const blob = await readLocalImage(item.storageKey);
-  if (!blob) return "";
-  const objectUrl = URL.createObjectURL(blob);
-  backgroundObjectUrls.set(item.id, objectUrl);
-  return objectUrl;
-}
+let draggedBackgroundId=null, backgroundDropTargetId=null;
+let backgroundGalleryRenderId=0, backgroundSelectionRequestId=0;
+let backgroundTransitionTimer=null, backgroundRotationTimer=null;
+let activeBackgroundLayer=0;
+const transitioningBackgroundIds=new Set();
+function getStoredImageBytes(items=appState.backgroundImages){return items.reduce((n,x)=>n+(Number(x.sizeBytes)||0),0)}
+function saveBackgroundData(){const payload=JSON.stringify({images:appState.backgroundImages,activeBackgroundId:appState.activeBackgroundId});localStorage.setItem(BACKGROUND_IMAGES_KEY,payload)}
+function fileToCompressedDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("이미지 파일을 읽지 못했습니다."));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error("이미지 파일을 처리하지 못했습니다."));img.onload=()=>{const scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");if(!ctx)return reject(new Error("이미지 압축을 지원하지 않는 브라우저입니다."));ctx.drawImage(img,0,0,canvas.width,canvas.height);try{resolve(canvas.toDataURL("image/jpeg",.82))}catch(e){reject(e)}};img.src=reader.result};reader.readAsDataURL(file)})}
+async function getBackgroundSource(item){if(!item)return "";return item.type==="url"?item.url:(item.dataUrl||"")}
 function setHeroImage(url, animate = false) {
   if (!url) return;
   const oldLayer = backgroundLayers[activeBackgroundLayer];
@@ -829,23 +700,20 @@ function getRotationImages() {
   return appState.backgroundImages.filter(item => item.rotationEnabled !== false);
 }
 function updateBackgroundOptionsState() {
-  const hasEnoughImages = getRotationImages().length >= 2;
-  if (!hasEnoughImages) {
-    appState.autoBackground = false;
-    appState.autoBackgroundManualOff = false;
-    stopBackgroundRotation();
-    save();
-  } else if (!appState.autoBackgroundManualOff && !appState.autoBackground) {
-    appState.autoBackground = true;
-    save();
-  }
-  const disabled = !hasEnoughImages || !appState.autoBackground;
+  const hasMultipleImages = appState.backgroundImages.length >= 2;
+  const hasEnoughActiveImages = getRotationImages().length >= 2;
+  const canEnableRotation = hasMultipleImages && hasEnoughActiveImages;
+  if (!canEnableRotation) appState.autoBackground = false;
+
+  const canRotate = true;
   const toggle = document.getElementById("autoBackground");
-  document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !hasEnoughImages);
-  document.getElementById("backgroundOptions").classList.toggle("disabled", disabled);
-  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = disabled; });
-  toggle.disabled = !hasEnoughImages;
-  toggle.checked = hasEnoughImages && appState.autoBackground;
+  document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !canEnableRotation);
+  document.getElementById("backgroundOptions").classList.remove("disabled");
+  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = false; });
+  toggle.disabled = !canEnableRotation;
+  toggle.checked = appState.autoBackground;
+
+  if (!canEnableRotation && appState.autoBackground) appState.autoBackground = false;
 }
 function stopBackgroundRotation() {
   if (backgroundRotationTimer) clearTimeout(backgroundRotationTimer);
@@ -853,8 +721,12 @@ function stopBackgroundRotation() {
 }
 function scheduleBackgroundRotation(preserveRemaining = false) {
   const items = getRotationImages();
-  if (items.length < 2) {
+  // 전체 이미지와 자동 전환 대상 이미지가 각각 2개 미만이면 OFF로 저장한다.
+  if (appState.backgroundImages.length < 2 || items.length < 2) {
+    const wasEnabled = appState.autoBackground;
+    appState.autoBackground = false;
     stopBackgroundRotation();
+    if (wasEnabled) save();
     updateBackgroundOptionsState();
     return;
   }
@@ -866,26 +738,30 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
   stopBackgroundRotation();
   backgroundRotationTimer = setTimeout(async () => {
     backgroundRotationTimer = null;
-    const currentIndex = items.findIndex(item => item.id === appState.activeBackgroundId);
-    let nextItem;
+
+    // 타이머 예약 이후 이미지/설정이 변경됐을 수 있으므로 실행 시점에 다시 확인한다.
+    const currentItems = getRotationImages();
+    if (appState.backgroundImages.length < 2 || currentItems.length < 2) {
+      appState.autoBackground = false;
+      save();
+      updateBackgroundOptionsState();
+      return;
+    }
+    if (!appState.autoBackground) return;
+
+    const currentIndex = currentItems.findIndex(item => item.id === appState.activeBackgroundId);
+    let nextItem = null;
     if (appState.backgroundOrder === "random") {
-      const choices = items.filter(item => item.id !== appState.activeBackgroundId);
+      const choices = currentItems.filter(item => item.id !== appState.activeBackgroundId);
       nextItem = choices[Math.floor(Math.random() * choices.length)];
     } else if (currentIndex >= 0) {
-      nextItem = items[(currentIndex + 1) % items.length];
+      nextItem = currentItems[(currentIndex + 1) % currentItems.length];
     } else {
-      const allItems = appState.backgroundImages;
-      const activeIndex = allItems.findIndex(item => item.id === appState.activeBackgroundId);
-      for (let offset = 1; offset <= allItems.length; offset++) {
-        const candidate = allItems[(Math.max(-1, activeIndex) + offset) % allItems.length];
-        if (candidate && candidate.rotationEnabled !== false) {
-          nextItem = candidate;
-          break;
-        }
-      }
+      nextItem = currentItems[0];
     }
+
     if (nextItem) {
-      await selectBackgroundImage(nextItem.id, true);
+      await selectBackgroundImage(nextItem.id, true, true);
       if (!backgroundRotationTimer) scheduleBackgroundRotation();
     } else {
       scheduleBackgroundRotation();
@@ -894,13 +770,16 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
 }
 async function toggleBackgroundImageRotation(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
-  if (!item) return;
+  if (!item || appState.activeBackgroundId === id) return;
   const wasEnabled = item.rotationEnabled !== false;
-  if (wasEnabled && getRotationImages().length <= 1) return;
 
+
+  // 진행 중인 이미지 읽기 작업이 변경 전 상태를 덮어쓰지 못하게 한다.
+  backgroundSelectionRequestId++;
   item.rotationEnabled = !wasEnabled;
   const enabledImages = getRotationImages();
   updateBackgroundOptionsState();
+  saveBackgroundData();
   save();
 
   if (!item.rotationEnabled && appState.activeBackgroundId === id) {
@@ -922,20 +801,46 @@ async function toggleBackgroundImageRotation(id) {
     await renderBackgroundGallery();
   }
 }
-async function selectBackgroundImage(id, animate = true) {
+async function selectBackgroundImage(id, animate = true, rotationOnly = false) {
+  // 이미 표시 중인 배경은 다시 선택하지 않으며 자동전환 대기시간도 유지한다.
+  if (appState.activeBackgroundId === id) return;
+  const requestId = ++backgroundSelectionRequestId;
   const item = appState.backgroundImages.find(entry => entry.id === id);
-  if (!item) return;
+  if (!item || (rotationOnly && item.rotationEnabled === false)) return;
+  transitioningBackgroundIds.add(id);
+
   let source = "";
   try { source = await getBackgroundSource(item); }
   catch (error) { console.warn("배경 이미지 읽기 실패", error); }
+
+  // 읽는 도중 새 선택·비활성화·삭제가 발생했다면 이전 요청은 적용하지 않는다.
+  if (requestId !== backgroundSelectionRequestId) {
+    transitioningBackgroundIds.delete(id);
+    if (!appState.backgroundImages.some(entry => entry.id === id)) {
+    }
+    return;
+  }
+  const currentItem = appState.backgroundImages.find(entry => entry.id === id);
+  if (!currentItem || (rotationOnly && currentItem.rotationEnabled === false)) {
+    transitioningBackgroundIds.delete(id);
+    return;
+  }
+
   if (!source) {
+    transitioningBackgroundIds.delete(id);
     alert("이미지를 불러올 수 없습니다. 해당 이미지를 다시 등록해 주세요.");
     return;
   }
-  appState.activeBackgroundId = item.id;
-  appState.imageUrl = item.type === "url" ? item.url : "";
+  appState.activeBackgroundId = currentItem.id;
+  saveBackgroundData();
   save();
+  const transitionDuration = animate && backgroundLayers[activeBackgroundLayer].style.backgroundImage && appState.backgroundEffect !== "none"
+    ? Number(appState.backgroundDuration) || 0
+    : 0;
   setHeroImage(source, animate);
+  setTimeout(() => {
+    transitioningBackgroundIds.delete(id);
+  }, transitionDuration + 80);
   renderBackgroundGallery();
   scheduleBackgroundRotation();
 }
@@ -969,6 +874,11 @@ function createBackgroundIcon(type) {
   }
   return svg;
 }
+function setBackgroundControlLocked(button, locked) {
+  button.disabled = locked;
+  button.classList.toggle("is-locked", locked);
+  button.setAttribute("aria-disabled", String(locked));
+}
 async function renderBackgroundGallery() {
   const gallery = document.getElementById("backgroundGallery");
   const renderId = ++backgroundGalleryRenderId;
@@ -991,7 +901,7 @@ async function renderBackgroundGallery() {
     const meta = document.createElement("span");
     meta.className = "background-meta";
     const name = document.createElement("span");
-    name.className = "background-name";
+    name.className = "background-name" + (item.rotationEnabled === false ? " is-disabled" : "");
     name.textContent = item.name;
     meta.append(name);
     if (item.id === appState.activeBackgroundId) {
@@ -1001,7 +911,12 @@ async function renderBackgroundGallery() {
       meta.append(current);
     }
     select.append(preview, meta);
-    select.addEventListener("click", () => selectBackgroundImage(item.id, true));
+    select.disabled = item.id === appState.activeBackgroundId;
+    select.setAttribute("aria-disabled", String(select.disabled));
+    select.addEventListener("click", () => {
+      if (item.id === appState.activeBackgroundId) return;
+      selectBackgroundImage(item.id, true);
+    });
     card.append(select);
     card.addEventListener("dragstart", event => {
       if (event.target.closest(".background-remove, .background-toggle")) {
@@ -1023,12 +938,15 @@ async function renderBackgroundGallery() {
     rotationToggle.type = "button";
     rotationToggle.className = "background-toggle" + (item.rotationEnabled === false ? " is-disabled" : "");
     rotationToggle.append(createBackgroundIcon(item.rotationEnabled === false ? "eye-off" : "eye"));
+    const isCurrentImage = item.id === appState.activeBackgroundId;
     const isLastEnabledImage = item.rotationEnabled !== false && enabledCount <= 1;
-    rotationToggle.classList.toggle("is-locked", isLastEnabledImage);
-    rotationToggle.setAttribute("aria-disabled", String(isLastEnabledImage));
-    rotationToggle.title = isLastEnabledImage
-      ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
-      : (item.rotationEnabled === false ? "이미지 활성화" : "이미지 비활성화");
+    const isRotationLocked = isCurrentImage || isLastEnabledImage;
+    setBackgroundControlLocked(rotationToggle, isRotationLocked);
+    rotationToggle.title = isCurrentImage
+      ? "현재 배경이미지는 비활성화할 수 없습니다."
+      : isLastEnabledImage
+        ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
+        : (item.rotationEnabled === false ? "이미지 활성화" : "이미지 비활성화");
     rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 이미지 활성화" : " 이미지 비활성화"));
     rotationToggle.addEventListener("click", () => toggleBackgroundImageRotation(item.id));
     card.append(rotationToggle);
@@ -1037,9 +955,14 @@ async function renderBackgroundGallery() {
       remove.type = "button";
       remove.className = "background-remove";
       remove.append(createBackgroundIcon("trash"));
-      remove.title = "이미지 삭제";
-      remove.setAttribute("aria-label", item.name + " 삭제");
-      remove.addEventListener("click", () => removeBackgroundImage(item.id));
+      const isCurrentImage = item.id === appState.activeBackgroundId;
+      setBackgroundControlLocked(remove, isCurrentImage);
+      remove.title = isCurrentImage ? "현재 배경이미지는 삭제할 수 없습니다." : "이미지 삭제";
+      remove.setAttribute("aria-label", item.name + (isCurrentImage ? " 현재 배경이미지로 삭제 불가" : " 삭제"));
+      remove.addEventListener("click", () => {
+        if (item.id === appState.activeBackgroundId) return;
+        removeBackgroundImage(item.id);
+      });
       card.append(remove);
     }
     return card;
@@ -1056,92 +979,29 @@ async function renderBackgroundGallery() {
   }
   updateBackgroundOptionsState();
 }
-async function removeBackgroundImage(id) {
-  const item = appState.backgroundImages.find(entry => entry.id === id);
-  if (!item || item.builtin) return;
-  const removesLastEnabledImage = item.rotationEnabled !== false && getRotationImages().length <= 1;
-  const removesCurrentImage = appState.activeBackgroundId === id;
-  try {
-    if (item.type === "local") await deleteSavedLocalImage(item.storageKey);
-  } catch (error) {
-    alert("이미지 삭제에 실패했습니다.");
-    return;
-  }
-  const cachedUrl = backgroundObjectUrls.get(item.id);
-  if (cachedUrl) URL.revokeObjectURL(cachedUrl);
-  backgroundObjectUrls.delete(item.id);
-  appState.backgroundImages = appState.backgroundImages.filter(entry => entry.id !== id);
-
-  let fallback = null;
-  if (removesLastEnabledImage) {
-    fallback = appState.backgroundImages.find(entry => entry.builtin && entry.id === "default")
-      || appState.backgroundImages.find(entry => entry.builtin)
-      || appState.backgroundImages[0];
-    if (fallback) fallback.rotationEnabled = true;
-  } else if (removesCurrentImage) {
-    fallback = getRotationImages()[0] || appState.backgroundImages.find(entry => entry.builtin) || appState.backgroundImages[0];
-    if (fallback && getRotationImages().length === 0) fallback.rotationEnabled = true;
-  }
-
-  if (fallback && (removesLastEnabledImage || removesCurrentImage)) {
-    appState.activeBackgroundId = fallback.id;
-    try {
-      const source = await getBackgroundSource(fallback);
-      appState.imageUrl = fallback.type === "url" ? fallback.url : "";
-      setHeroImage(source || DEFAULT_IMAGE, true);
-    } catch (error) {
-      console.warn("대체 배경 이미지 표시 실패", error);
-      appState.imageUrl = fallback.type === "url" ? fallback.url : "";
-      setHeroImage(DEFAULT_IMAGE, true);
-    }
-  }
-  updateBackgroundOptionsState();
-  save();
-  await renderBackgroundGallery();
-  scheduleBackgroundRotation();
+async function resetBackgroundImages(){
+ if(!confirm("추가한 배경 이미지를 모두 삭제하겠습니까?"))return;
+ const previous=appState.backgroundImages;appState.backgroundImages=[{id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true}];appState.activeBackgroundId="default";appState.autoBackground=false;stopBackgroundRotation();
+ try{saveBackgroundData();save()}catch(e){appState.backgroundImages=previous;alert("브라우저 저장 공간이 부족해 초기화 상태를 저장하지 못했습니다.");return}
+ if(backgroundTransitionTimer)clearTimeout(backgroundTransitionTimer);backgroundTransitionTimer=null;setHeroImage(DEFAULT_IMAGE,false);updateBackgroundOptionsState();await renderBackgroundGallery();scheduleBackgroundRotation();alert("배경 이미지가 초기화되었습니다. 기본 이미지만 남았습니다.")
 }
-async function initializeHeroImage() {
-  if (!appState.backgroundImages.some(item => item.builtin && item.id === "default")) {
-    appState.backgroundImages = appState.backgroundImages.slice(0, 19);
-    appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true});
-  }
-  const hasUserImage = appState.backgroundImages.some(item => !item.builtin);
-  if (!hasUserImage) {
-    try {
-      const legacyBlob = await readLocalImage("main");
-      if (legacyBlob && appState.backgroundImages.length < 20) {
-        appState.backgroundImages.push({id:"legacy-main",name:"기존 로컬 배경",type:"local",storageKey:"main"});
-      } else if (appState.imageUrl && appState.imageUrl !== DEFAULT_IMAGE && appState.backgroundImages.length < 20) {
-        appState.backgroundImages.push({id:"legacy-url",name:"기존 웹 배경",type:"url",url:appState.imageUrl});
-      }
-    } catch (error) {
-      console.warn("기존 배경 이미지 확인 실패", error);
-    }
-  }
-  if (!getRotationImages().length) {
-    const fallback = appState.backgroundImages.find(item => item.builtin && item.id === "default")
-      || appState.backgroundImages.find(item => item.builtin);
-    if (fallback) fallback.rotationEnabled = true;
-  }
-  if (!appState.backgroundImages.some(item => item.id === appState.activeBackgroundId)) {
-    appState.activeBackgroundId = getRotationImages().find(item => !item.builtin)?.id
-      || getRotationImages()[0]?.id || "default";
-  }
-  setPanelTransparency(appState.panelTransparency);
-  setPanelBlur(appState.panelBlur);
-  document.getElementById("backgroundInterval").value = String(appState.backgroundInterval);
-  document.getElementById("backgroundEffect").value = appState.backgroundEffect;
-  document.getElementById("backgroundDuration").value = String(appState.backgroundDuration);
-  document.getElementById("backgroundOrder").value = appState.backgroundOrder;
-  updateBackgroundOptionsState();
-  const active = appState.backgroundImages.find(item => item.id === appState.activeBackgroundId);
-  let source = "";
-  try { source = await getBackgroundSource(active); }
-  catch (error) { console.warn("기본 배경 이미지 초기화 실패", error); }
-  setHeroImage(source || DEFAULT_IMAGE, false);
-  save();
-  await renderBackgroundGallery();
-  scheduleBackgroundRotation();
+async function removeBackgroundImage(id){
+ const item=appState.backgroundImages.find(x=>x.id===id);if(!item||item.builtin||appState.activeBackgroundId===id)return;
+ const wasCurrent=appState.activeBackgroundId===id, previous=appState.backgroundImages;
+ appState.backgroundImages=previous.filter(x=>x.id!==id);if(wasCurrent)appState.activeBackgroundId="default";
+ if(appState.backgroundImages.length<=1)appState.autoBackground=false;
+ try{saveBackgroundData();save()}catch(e){appState.backgroundImages=previous;if(wasCurrent)appState.activeBackgroundId=id;alert("이미지 삭제 상태를 저장하지 못했습니다.");return}
+ if(wasCurrent)setHeroImage(DEFAULT_IMAGE,false);updateBackgroundOptionsState();await renderBackgroundGallery();scheduleBackgroundRotation()
+}
+async function initializeHeroImage(){
+ appState.backgroundImages=appState.backgroundImages.slice(0,MAX_BACKGROUND_IMAGES);
+ if(!appState.backgroundImages.some(x=>x.id==="default"&&x.builtin)){appState.backgroundImages.unshift({id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true});appState.backgroundImages=appState.backgroundImages.slice(0,MAX_BACKGROUND_IMAGES)}
+ if(appState.backgroundImages.length<=1)appState.autoBackground=false;
+ setPanelTransparency(appState.panelTransparency);setPanelBlur(appState.panelBlur);
+ document.getElementById("backgroundInterval").value=String(appState.backgroundInterval);document.getElementById("backgroundEffect").value=appState.backgroundEffect;document.getElementById("backgroundDuration").value=String(appState.backgroundDuration);document.getElementById("backgroundOrder").value=appState.backgroundOrder;
+ updateBackgroundOptionsState();const active=appState.backgroundImages.find(x=>x.id===appState.activeBackgroundId)||appState.backgroundImages[0];let source="";
+ try{source=await getBackgroundSource(active)}catch(e){console.warn("배경 이미지 초기화 실패",e)}
+ setHeroImage(source||DEFAULT_IMAGE,false);saveBackgroundData();save();await renderBackgroundGallery();scheduleBackgroundRotation()
 }
 document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
@@ -1160,6 +1020,7 @@ document.getElementById("includeHeroPanel").addEventListener("change", event => 
   applyHeroPanelSettings();
   save();
 });
+document.getElementById("resetBackgroundImages").addEventListener("click", resetBackgroundImages);
 document.getElementById("openUrlInput").addEventListener("click", () => {
   const row = document.getElementById("imageUrlRow");
   row.hidden = !row.hidden;
@@ -1180,24 +1041,24 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
     document.getElementById("imageUrlRow").hidden = true;
     return;
   }
-  if (appState.backgroundImages.length >= 20) {
-    alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
+  if (appState.backgroundImages.length >= MAX_BACKGROUND_IMAGES) {
+    alert("기본 이미지를 포함해 최대 10개까지 등록할 수 있습니다.");
     return;
   }
   try {
     await verifyImageUrl(url);
-    if (appState.backgroundImages.length >= 20) {
-      alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
+    if (appState.backgroundImages.length >= MAX_BACKGROUND_IMAGES) {
+      alert("기본 이미지를 포함해 최대 10개까지 등록할 수 있습니다.");
       return;
     }
     const duplicate = appState.backgroundImages.find(item => item.type === "url" && item.url === url);
     if (!duplicate) {
-      const item = {id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url,rotationEnabled:true};
-      appState.backgroundImages.push(item);
+      const previous = appState.backgroundImages;
+      appState.backgroundImages = [...previous,{id:makeId(),name:`웹 이미지 ${appState.backgroundImages.length}`,type:"url",url,rotationEnabled:true,sizeBytes:0}];
+      try { saveBackgroundData(); save(); } catch(error) { appState.backgroundImages=previous; throw error; }
       updateBackgroundOptionsState();
-      save();
       await renderBackgroundGallery();
-      scheduleBackgroundRotation(true);
+      scheduleBackgroundRotation();
     }
     document.getElementById("imageUrl").value = "";
     document.getElementById("imageUrlRow").hidden = true;
@@ -1205,58 +1066,35 @@ document.getElementById("applyUrl").addEventListener("click", async () => {
     alert(error.message || "이미지를 등록하지 못했습니다.");
   }
 });
-document.getElementById("imageFile").addEventListener("change", async event => {
-  const files = Array.from(event.target.files || []).filter(file => file.type.startsWith("image/"));
-  if (!files.length) {
-    if (event.target.files && event.target.files.length) alert("이미지 파일을 선택해 주세요.");
-    event.target.value = "";
-    return;
-  }
-  const allowed = Math.max(0, 20 - appState.backgroundImages.length);
-  if (!allowed) {
-    alert("배경 이미지는 최대 20개까지 등록할 수 있습니다.");
-    event.target.value = "";
-    return;
-  }
-  let lastAddedId = "";
-  let failed = 0;
-  let skipped = files.length - Math.min(files.length, allowed);
-  for (const file of files.slice(0, allowed)) {
-    if (appState.backgroundImages.length >= 20) {
-      skipped++;
-      continue;
-    }
-    const id = makeId();
-    const storageKey = "background:" + id;
-    try {
-      await saveLocalImage(file, storageKey);
-      appState.backgroundImages.push({id,name:file.name || "로컬 배경 이미지",type:"local",storageKey,rotationEnabled:true});
-      lastAddedId = id;
-    } catch (error) {
-      failed++;
-      console.warn("배경 이미지 저장 실패", error);
-    }
-  }
-  if (lastAddedId) {
-    updateBackgroundOptionsState();
-    save();
-    await renderBackgroundGallery();
-    scheduleBackgroundRotation(true);
-  }
-  if (failed || skipped) alert(`${failed}개 이미지 저장 실패, ${skipped}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
-  event.target.value = "";
+document.getElementById("imageFile").addEventListener("change",async event=>{
+ const files=Array.from(event.target.files||[]).filter(f=>f.type.startsWith("image/"));
+ if(!files.length){if(event.target.files&&event.target.files.length)alert("이미지 파일을 선택해 주세요.");event.target.value="";return}
+ const available=Math.max(0,MAX_BACKGROUND_IMAGES-appState.backgroundImages.length);
+ if(!available){alert("기본 이미지를 포함해 최대 10개까지 등록할 수 있습니다.");event.target.value="";return}
+ const candidates=files.slice(0,available), previous=appState.backgroundImages;
+ if(getStoredImageBytes()+candidates.reduce((n,f)=>n+f.size,0)>MAX_BACKGROUND_BYTES){alert("등록된 이미지의 원본 용량 합계가 100MB를 초과할 수 없습니다.");event.target.value="";return}
+ let added=0,failed=0;const next=[...previous];
+ for(const file of candidates){
+  if(getStoredImageBytes(next)+file.size>MAX_BACKGROUND_BYTES){failed++;continue}
+  try{const dataUrl=await fileToCompressedDataUrl(file);next.push({id:makeId(),name:file.name||"로컬 배경 이미지",type:"local",dataUrl,sizeBytes:file.size,rotationEnabled:true});added++}
+  catch(e){failed++;console.warn("이미지 변환 실패",e)}
+ }
+ if(added){appState.backgroundImages=next;try{saveBackgroundData();save()}catch(e){appState.backgroundImages=previous;alert("브라우저 LocalStorage 저장 한도에 도달했습니다. 기존 이미지는 유지됩니다.\n"+(e.message||""));event.target.value="";return}
+ updateBackgroundOptionsState();await renderBackgroundGallery();scheduleBackgroundRotation()}
+ if(failed||files.length>candidates.length)alert(`${failed}개 이미지 저장 실패, ${files.length-candidates.length}개는 최대 등록 개수 초과로 추가하지 못했습니다.`);
+ event.target.value=""
 });
 document.getElementById("autoBackground").addEventListener("change", event => {
-  if (getRotationImages().length < 2) {
+  // 전체 이미지 또는 활성 이미지가 2개 미만이면 ON 입력을 허용하지 않는다.
+  if (appState.backgroundImages.length < 2 || getRotationImages().length < 2) {
     appState.autoBackground = false;
-    appState.autoBackgroundManualOff = false;
-    updateBackgroundOptionsState();
+    event.target.checked = false;
+    event.target.disabled = true;
     save();
-    stopBackgroundRotation();
+    scheduleBackgroundRotation();
     return;
   }
   appState.autoBackground = event.target.checked;
-  appState.autoBackgroundManualOff = !event.target.checked;
   updateBackgroundOptionsState();
   save();
   scheduleBackgroundRotation();
@@ -1278,6 +1116,12 @@ document.getElementById("backgroundOrder").addEventListener("change", event => {
   appState.backgroundOrder = event.target.value;
   save();
   scheduleBackgroundRotation();
+});
+document.getElementById("resetBackgroundSettings").addEventListener("click",()=>{
+ if(!confirm("배경 전환 설정을 기본값으로 되돌리겠습니까?"))return;
+ appState.autoBackground=false;appState.backgroundInterval=60;appState.backgroundEffect="fade";appState.backgroundDuration=2000;appState.backgroundOrder="sequential";
+ document.getElementById("backgroundInterval").value="60";document.getElementById("backgroundEffect").value="fade";document.getElementById("backgroundDuration").value="2000";document.getElementById("backgroundOrder").value="sequential";document.getElementById("autoBackground").checked=false;
+ updateBackgroundOptionsState();save();scheduleBackgroundRotation()
 });
 initializeHeroImage();
 
