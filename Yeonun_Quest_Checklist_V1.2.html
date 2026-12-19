@@ -106,6 +106,7 @@
   .settings-url-row { margin-top:11px; }
   .settings-url-row[hidden] { display:none; }
   .settings-actions { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .background-reset-actions { justify-content:flex-end; margin-top:-4px; }
   .settings-actions button,.file-label {
     min-height:38px; border:1px solid var(--line); border-radius:8px; padding:8px 11px;
     background:var(--surface-raised); color:var(--ink); font-size:11px;
@@ -398,7 +399,7 @@
         <div class="settings-actions">
           <label class="file-label">PC에서 이미지 추가<input id="imageFile" type="file" accept="image/*" multiple></label>
           <button id="openUrlInput" type="button">웹 이미지 주소 추가</button>
-          <button id="resetBackgroundImages" class="settings-reset" type="button">설정 초기화</button>
+          <button id="resetBackgroundImages" type="button">설정 초기화</button>
         </div>
         <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
           <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
@@ -412,7 +413,7 @@
           <h3 class="settings-card-title">배경 전환 설정</h3>
           <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
         </div>
-        <div class="settings-actions" style="margin-top:-4px"><button id="resetBackgroundSettings" type="button">설정 초기화</button></div>
+        <div class="settings-actions background-reset-actions"><button id="resetBackgroundSettings" type="button">설정 초기화</button></div>
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
             <select id="backgroundInterval">
