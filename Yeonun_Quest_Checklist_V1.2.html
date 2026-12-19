@@ -65,8 +65,10 @@
   }
   .settings-button:hover { color:var(--accent-bright); background:transparent; border:0; transform:rotate(25deg); }
 
+  .settings-modal { display:none; position:fixed; z-index:25; inset:0; align-items:center; justify-content:center; padding:20px; overflow:auto; background:#000a; backdrop-filter:blur(4px); }
+  .settings-modal.open { display:flex; }
   .settings-panel {
-    display:none; margin:14px 0 0; padding:20px 22px; border:1px solid var(--line);
+    display:none; width:min(1100px,100%); max-height:calc(100vh - 40px); overflow:auto; margin:0; padding:20px 22px; border:1px solid var(--line);
     border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
     box-shadow:var(--card-shadow);
   }
@@ -189,12 +191,12 @@
   .add-main:hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 8px 20px #0003; }
   .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; backdrop-filter:blur(4px); }
   .add-modal.open { display:flex; }
-  .add-dialog { width:min(100%,360px); padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
-  .add-dialog-title { margin:0 0 17px; color:var(--ink); font-size:17px; font-weight:800; }
-  .add-dialog-fields { display:grid; grid-template-rows:auto auto; gap:11px; }
+  .add-dialog { width:240px; height:240px; max-width:calc(100vw - 32px); padding:14px; overflow:auto; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
+  .add-dialog-title { margin:0 0 12px; color:var(--ink); font-size:17px; font-weight:800; }
+  .add-dialog-fields { display:grid; grid-template-rows:auto auto; gap:8px; }
   .add-dialog-fields select { grid-row:1; }
   .add-dialog-fields input { grid-row:2; }
-  .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
   .add-cancel { border:1px solid var(--line); border-radius:8px; padding:0 18px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
   .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; width:230px; max-height:48vh; overflow:auto; padding:7px 9px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110df0; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
   .ui-size-row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid #ffffff20; }
@@ -378,6 +380,7 @@
     </div>
   </header>
 
+  <div class="settings-modal" id="settingsModal" role="presentation">
   <section class="settings-panel" id="settingsPanel" aria-label="화면 설정">
     <div class="settings-header">
       <h2 class="settings-title">화면 설정</h2>
@@ -460,6 +463,7 @@
       </section>
     </div>
   </section>
+  </div>
 
   <div class="toolbar">
     <div class="progress" id="progress">전체 진행 현황 <strong>0 / 8</strong> 완료</div>
@@ -671,8 +675,10 @@ function setHeroImage(url, animate = false) {
 }
 function setSettingsOpen(open) {
   const panel = document.getElementById("settingsPanel");
+  const modal = document.getElementById("settingsModal");
   const button = document.getElementById("openSettings");
   panel.classList.toggle("open", open);
+  modal.classList.toggle("open", open);
   button.setAttribute("aria-expanded", String(open));
   if (!open) document.getElementById("imageUrlRow").hidden = true;
 }
@@ -1020,6 +1026,12 @@ document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
 });
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
+document.getElementById("settingsModal").addEventListener("click", event => {
+  if (event.target.id === "settingsModal") setSettingsOpen(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.getElementById("settingsModal").classList.contains("open")) setSettingsOpen(false);
+});
 document.getElementById("panelTransparency").addEventListener("input", event => {
   setPanelTransparency(event.target.value);
   save();
