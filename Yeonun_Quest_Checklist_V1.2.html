@@ -606,7 +606,24 @@ document.getElementById("toggleUiGrid").addEventListener("click",()=>{const on=d
 document.getElementById("startUiLayout").addEventListener("click",()=>{setUiLayoutEditing(true);setSettingsOpen(false);});
 document.getElementById("finishUiLayout").addEventListener("click",()=>setUiLayoutEditing(false));
 document.getElementById("resetUiLayout").addEventListener("click",()=>{uiLayoutOffsets={};saveUiLayout();applyUiLayout();});
-function attachLayoutDrag(panel){if(panel.dataset.layoutDragBound==="1")return;panel.dataset.layoutDragBound="1";panel.addEventListener("pointerdown",event=>{if(!uiLayoutEditing||event.button!==0||event.target.closest("button,input,select,textarea,a,label"))return;const key=panel.id||panel.classList[0],start=uiLayoutOffsets[key]||{x:0,y:0},sx=event.clientX,sy=event.clientY;panel.setPointerCapture(event.pointerId);panel.classList.add("layout-dragging");const move=e=>{const x=Math.round((Number(start.x||0)+e.clientX-sx)/16)*16,y=Math.round((Number(start.y||0)+e.clientY-sy)/16)*16;panel.style.setProperty("--layout-x",x+"px");panel.style.setProperty("--layout-y",y+"px");panel.dataset.pendingX=x;panel.dataset.pendingY=y;};const end=()=>{panel.classList.remove("layout-dragging");uiLayoutOffsets[key]={x:Number(panel.dataset.pendingX)||0,y:Number(panel.dataset.pendingY)||0};delete panel.dataset.pendingX;delete panel.dataset.pendingY;saveUiLayout();panel.removeEventListener("pointermove",move);panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);};panel.addEventListener("pointermove",move);panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);event.preventDefault();});}
+window.addEventListener("resize",constrainLayoutPanelsToViewport);
+function clampLayoutX(value,baseLeft,panelWidth){
+ const viewportWidth=document.documentElement.clientWidth;
+ const min=Math.ceil((-baseLeft)/16)*16;
+ const max=Math.floor((viewportWidth-panelWidth-baseLeft)/16)*16;
+ if(max<min)return Math.round((-baseLeft)/16)*16;
+ return Math.min(max,Math.max(min,value));
+}
+function constrainLayoutPanelsToViewport(){
+ [...layoutPanels,...root.querySelectorAll(".section")].forEach(panel=>{
+  const key=panel.id||panel.classList[0],saved=uiLayoutOffsets[key]||{x:0,y:0};
+  const rect=panel.getBoundingClientRect(),currentX=Number(saved.x)||0;
+  const baseLeft=rect.left-currentX,nextX=clampLayoutX(currentX,baseLeft,rect.width);
+  if(nextX!==currentX){uiLayoutOffsets[key]={...saved,x:nextX};panel.style.setProperty("--layout-x",nextX+"px");}
+ });
+ saveUiLayout();
+}
+function attachLayoutDrag(panel){if(panel.dataset.layoutDragBound==="1")return;panel.dataset.layoutDragBound="1";panel.addEventListener("pointerdown",event=>{if(!uiLayoutEditing||event.button!==0||event.target.closest("button,input,select,textarea,a,label"))return;const key=panel.id||panel.classList[0],start=uiLayoutOffsets[key]||{x:0,y:0},sx=event.clientX,sy=event.clientY,rect=panel.getBoundingClientRect(),baseLeft=rect.left-(Number(start.x)||0);panel.setPointerCapture(event.pointerId);panel.classList.add("layout-dragging");const move=e=>{const rawX=Math.round((Number(start.x||0)+e.clientX-sx)/16)*16,x=clampLayoutX(rawX,baseLeft,rect.width),y=Math.round((Number(start.y||0)+e.clientY-sy)/16)*16;panel.style.setProperty("--layout-x",x+"px");panel.style.setProperty("--layout-y",y+"px");panel.dataset.pendingX=x;panel.dataset.pendingY=y;};const end=()=>{panel.classList.remove("layout-dragging");uiLayoutOffsets[key]={x:Number(panel.dataset.pendingX)||0,y:Number(panel.dataset.pendingY)||0};delete panel.dataset.pendingX;delete panel.dataset.pendingY;saveUiLayout();panel.removeEventListener("pointermove",move);panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);};panel.addEventListener("pointermove",move);panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);event.preventDefault();});}
 layoutPanels.forEach(attachLayoutDrag);
 root.addEventListener("pointerdown",event=>{const panel=event.target.closest(".section");if(panel&&root.contains(panel))attachLayoutDrag(panel);});
 const mobileSectionNav = document.getElementById("mobileSectionNav");
@@ -1455,7 +1472,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #16</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #17</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
