@@ -1263,8 +1263,8 @@ function getLayoutPanels() {
 }
 function applyLayoutPositions() {
   const main = document.querySelector("main");
-  main.classList.toggle("custom-layout", appState.layoutMode === "custom");
-  if (appState.layoutMode !== "custom") {
+  main.classList.toggle("custom-layout", appState.layoutMode === "custom" && window.innerWidth > 700);
+  if (appState.layoutMode !== "custom" || window.innerWidth <= 700) {
     getLayoutPanels().forEach(panel => { panel.style.gridColumn = ""; panel.style.gridRow = ""; });
     return;
   }
@@ -1322,7 +1322,15 @@ function updateLayoutDrag(event) {
   const main = document.querySelector("main");
   const rect = main.getBoundingClientRect();
   const col = Math.max(1,Math.min(6,Math.floor((event.clientX - rect.left) / (rect.width / 6)) + 1));
-  const row = Math.max(1,Math.min(6,Math.floor((event.clientY - rect.top) / 117) + 1));
+  const rowTracks = getComputedStyle(main).gridTemplateRows.split(" ").map(value => parseFloat(value) || 105);
+  const gap = parseFloat(getComputedStyle(main).rowGap) || 12;
+  let cursorY = rect.top;
+  let row = 6;
+  for (let index = 0; index < 6; index++) {
+    const trackEnd = cursorY + (rowTracks[index] || 105);
+    if (event.clientY <= trackEnd) { row = index + 1; break; }
+    cursorY = trackEnd + gap;
+  }
   const pos = {...activeLayoutDrag.start,col,row};
   pos.colSpan = Math.min(pos.colSpan,7-col);
   pos.rowSpan = Math.min(pos.rowSpan,7-row);
@@ -1407,6 +1415,11 @@ window.addEventListener("pointermove",updateLayoutDrag);
 window.addEventListener("pointerup",finishLayoutDrag);
 window.addEventListener("pointercancel",finishLayoutDrag);
 applyLayoutPositions();
+document.querySelectorAll('input[name="layoutMode"]').forEach(input => { input.checked = input.value === appState.layoutMode; });
+document.getElementById("startLayoutEdit").disabled = appState.layoutMode !== "custom";
+document.getElementById("layoutStatus").textContent = appState.layoutMode === "custom"
+  ? "자율배치가 선택되었습니다. 배치 편집을 시작해 패널을 이동하세요."
+  : "현재 중앙배치 방식입니다.";
 
 document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
