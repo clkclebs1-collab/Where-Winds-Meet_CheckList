@@ -1120,20 +1120,20 @@ let settingsDrag=null;
 settingsHeader.addEventListener("pointerdown",event=>{
   if(event.button!==0||event.target.closest("button"))return;
   settingsDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:Number(settingsPanel.dataset.dragX)||0,y:Number(settingsPanel.dataset.dragY)||0};
-  settingsHeader.setPointerCapture(event.pointerId);
   event.preventDefault();
 });
-settingsHeader.addEventListener("pointermove",event=>{
+function moveSettingsPanel(event){
   if(!settingsDrag||settingsDrag.pointerId!==event.pointerId)return;
   const x=settingsDrag.x+event.clientX-settingsDrag.startX;
   const y=settingsDrag.y+event.clientY-settingsDrag.startY;
   settingsPanel.dataset.dragX=x;settingsPanel.dataset.dragY=y;
   settingsPanel.style.setProperty("--settings-drag-x",x+"px");
   settingsPanel.style.setProperty("--settings-drag-y",y+"px");
-});
+}
 function finishSettingsDrag(event){if(settingsDrag&&settingsDrag.pointerId===event.pointerId)settingsDrag=null;}
-settingsHeader.addEventListener("pointerup",finishSettingsDrag);
-settingsHeader.addEventListener("pointercancel",finishSettingsDrag);
+document.addEventListener("pointermove",moveSettingsPanel);
+document.addEventListener("pointerup",finishSettingsDrag);
+document.addEventListener("pointercancel",finishSettingsDrag);
 
 const addDialog=document.getElementById("addForm");
 const addDialogHeader=addDialog.querySelector(".add-dialog-header");
@@ -1141,20 +1141,20 @@ let addDialogDrag=null;
 addDialogHeader.addEventListener("pointerdown",event=>{
   if(event.button!==0)return;
   addDialogDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:Number(addDialog.dataset.dragX)||0,y:Number(addDialog.dataset.dragY)||0};
-  addDialogHeader.setPointerCapture(event.pointerId);
   event.preventDefault();
 });
-addDialogHeader.addEventListener("pointermove",event=>{
+function moveAddDialog(event){
   if(!addDialogDrag||addDialogDrag.pointerId!==event.pointerId)return;
   const x=addDialogDrag.x+event.clientX-addDialogDrag.startX;
   const y=addDialogDrag.y+event.clientY-addDialogDrag.startY;
   addDialog.dataset.dragX=x;addDialog.dataset.dragY=y;
   addDialog.style.setProperty("--add-drag-x",x+"px");
   addDialog.style.setProperty("--add-drag-y",y+"px");
-});
+}
 function finishAddDialogDrag(event){if(addDialogDrag&&addDialogDrag.pointerId===event.pointerId)addDialogDrag=null;}
-addDialogHeader.addEventListener("pointerup",finishAddDialogDrag);
-addDialogHeader.addEventListener("pointercancel",finishAddDialogDrag);
+document.addEventListener("pointermove",moveAddDialog);
+document.addEventListener("pointerup",finishAddDialogDrag);
+document.addEventListener("pointercancel",finishAddDialogDrag);
 
 document.getElementById("closeSettings").addEventListener("click", () => setSettingsOpen(false));
 document.getElementById("settingsModal").addEventListener("click", event => {
