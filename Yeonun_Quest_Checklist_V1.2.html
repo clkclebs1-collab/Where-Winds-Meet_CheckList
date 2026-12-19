@@ -393,12 +393,12 @@
         <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
       </section>
 
-      <section class="settings-card" aria-label="배경 이미지 관리">
-        <h3 class="settings-card-title">배경 이미지 관리</h3>
+      <section class="settings-card" aria-label="배경 이미지 설정">
+        <h3 class="settings-card-title">배경 이미지 설정</h3>
         <div class="settings-actions">
           <label class="file-label">PC에서 이미지 추가<input id="imageFile" type="file" accept="image/*" multiple></label>
           <button id="openUrlInput" type="button">웹 이미지 주소 추가</button>
-          <button id="resetBackgroundImages" class="settings-reset" type="button">이미지 초기화</button>
+          <button id="resetBackgroundImages" class="settings-reset" type="button">설정 초기화</button>
         </div>
         <div class="settings-row settings-url-row" id="imageUrlRow" hidden>
           <input id="imageUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="웹 이미지 주소 입력">
@@ -412,7 +412,7 @@
           <h3 class="settings-card-title">배경 전환 설정</h3>
           <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
         </div>
-        <div class="settings-actions" style="margin-top:-4px"><button id="resetBackgroundSettings" type="button">기본값</button></div>
+        <div class="settings-actions" style="margin-top:-4px"><button id="resetBackgroundSettings" type="button">설정 초기화</button></div>
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
             <select id="backgroundInterval">
@@ -479,7 +479,7 @@
 
   <div class="footer">
     <span>체크 상태와 순서는 브라우저에 자동 저장됩니다.</span>
-    <button class="reset" id="reset" type="button">기본값으로 돌아가기</button>
+    <button class="reset" id="reset" type="button">목록 초기화</button>
   </div>
 </main>
 <script>
