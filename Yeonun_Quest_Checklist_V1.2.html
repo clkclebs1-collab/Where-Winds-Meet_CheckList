@@ -16,6 +16,17 @@
   }
   * { box-sizing:border-box; }
   html { min-height:100%; background:var(--page); }
+  .panel-measurement {
+    position:fixed; z-index:10000; top:8px; left:8px;
+    width:min(350px,calc(100vw - 16px)); max-height:45vh; overflow:auto;
+    padding:9px 11px; border:1px solid #d7aa57; border-radius:7px;
+    background:#17110df2; color:#f2e5ce; box-shadow:0 5px 18px #0008;
+    font:11px/1.5 Consolas,"Malgun Gothic",sans-serif;
+    font-variant-numeric:tabular-nums; pointer-events:none;
+  }
+  .panel-measurement-title { margin:0 0 5px; color:#f0d18b; font-weight:800; }
+  .panel-measurement-row { display:grid; grid-template-columns:1fr auto; gap:8px; padding:2px 0; border-top:1px solid #ffffff18; }
+  .panel-measurement-values { white-space:nowrap; color:#d9c8aa; }
   .background-stage { position:fixed; z-index:0; inset:0; overflow:hidden; pointer-events:none; background:var(--page); }
   .background-layer {
     position:absolute; inset:0; background-position:center; background-size:cover; background-repeat:no-repeat;
@@ -391,6 +402,10 @@
 </style>
 </head>
 <body>
+<aside class="panel-measurement" id="panelMeasurement" aria-label="UI 패널 위치 및 크기">
+  <div class="panel-measurement-title">UI 패널 위치 / 크기 (px)</div>
+  <div id="panelMeasurementRows">측정 중...</div>
+</aside>
 <div class="background-stage" aria-hidden="true">
   <div class="background-layer" id="backgroundLayerA"></div>
   <div class="background-layer" id="backgroundLayerB"></div>
@@ -656,6 +671,12 @@ function save() {
   appState.tasks = data;
   localStorage.setItem(APP_STATE_KEY, JSON.stringify(appState));
 }
+
+// Keep the measurement overlay synchronized with dynamically rendered quest panels.
+const panelMeasurementMutationObserver = new MutationObserver(updatePanelMeasurements);
+panelMeasurementMutationObserver.observe(document.getElementById("sections"),{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",updatePanelMeasurements);
+setTimeout(updatePanelMeasurements,0);
 
 // Save the current application state under the single unified key.
 save();
@@ -1266,6 +1287,45 @@ function getLayoutPanels() {
     ...document.querySelectorAll("#sections > .section")
   ];
 }
+const PANEL_MEASUREMENT_LABELS = {
+  hero:"메인 제목", toolbar:"전체 진행 현황", addForm:"퀘스트 추가",
+  daily:"일일 퀘스트", weekly:"주간 퀘스트", footer:"하단 정보"
+};
+let panelMeasurementFrame = 0;
+let panelMeasurementObserver = null;
+function updatePanelMeasurements() {
+  if (panelMeasurementFrame) cancelAnimationFrame(panelMeasurementFrame);
+  panelMeasurementFrame = requestAnimationFrame(() => {
+    panelMeasurementFrame = 0;
+    const output = document.getElementById("panelMeasurementRows");
+    if (!output) return;
+    const fragment = document.createDocumentFragment();
+    getLayoutPanels().forEach(panel => {
+      const id = panel.dataset.layoutPanel || panel.dataset.sectionId;
+      const rect = panel.getBoundingClientRect();
+      const row = document.createElement("div");
+      row.className = "panel-measurement-row";
+      const name = document.createElement("span");
+      name.textContent = PANEL_MEASUREMENT_LABELS[id] || id;
+      const values = document.createElement("span");
+      values.className = "panel-measurement-values";
+      values.textContent = "X:" + Math.round(rect.left) + " Y:" + Math.round(rect.top)
+        + " W:" + Math.round(rect.width) + " H:" + Math.round(rect.height);
+      row.append(name,values);
+      fragment.append(row);
+    });
+    output.replaceChildren(fragment);
+    if (panelMeasurementObserver) {
+      panelMeasurementObserver.disconnect();
+      getLayoutPanels().forEach(panel => panelMeasurementObserver.observe(panel));
+    }
+  });
+}
+window.addEventListener("resize",updatePanelMeasurements,{passive:true});
+window.addEventListener("scroll",updatePanelMeasurements,{passive:true,capture:true});
+if ("ResizeObserver" in window) {
+  panelMeasurementObserver = new ResizeObserver(updatePanelMeasurements);
+}
 function captureLayoutPanelSizes() {
   const sizes = {};
   getLayoutPanels().forEach(panel => {
@@ -1276,6 +1336,7 @@ function captureLayoutPanelSizes() {
   return sizes;
 }
 function applyLayoutPositions() {
+  updatePanelMeasurements();
   const main = document.querySelector("main");
   const useCustomGrid = appState.layoutMode === "custom" && window.innerWidth > 700;
   main.classList.toggle("custom-layout",useCustomGrid);
