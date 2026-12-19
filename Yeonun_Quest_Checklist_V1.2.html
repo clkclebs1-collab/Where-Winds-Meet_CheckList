@@ -208,7 +208,8 @@
   .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; }
   .add-modal.open { display:flex; }
   .add-dialog { display:block; width:min(420px,100%); height:auto; min-height:0; max-width:calc(100vw - 32px); max-height:calc(100vh - 40px); margin:0; padding:20px 22px; overflow:auto; border:1px solid var(--line); border-radius:13px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); box-shadow:var(--card-shadow); --add-drag-x:0px; --add-drag-y:0px; transform:translate(var(--add-drag-x),var(--add-drag-y)); }
-  .add-dialog-title { margin:0; color:var(--ink); font-size:15px; font-weight:800; letter-spacing:.03em; }\n  .add-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; cursor:grab; user-select:none; touch-action:none; }\n  .add-dialog-header:active { cursor:grabbing; }
+  .add-dialog-title { margin:0; color:var(--ink); font-size:15px; font-weight:800; letter-spacing:.03em; }
+  .add-dialog-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; cursor:grab; user-select:none; touch-action:none; }\n  .add-dialog-header:active { cursor:grabbing; }
   .add-dialog-fields { display:grid; grid-template-rows:auto auto; gap:8px; }
   .add-dialog-fields select { grid-row:1; }
   .add-dialog-fields input { grid-row:2; }
