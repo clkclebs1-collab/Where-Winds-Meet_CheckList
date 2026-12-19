@@ -389,6 +389,7 @@
 <body>
 <div class="ui-size-monitor" id="uiSizeMonitor" aria-live="off"><button class="ui-size-refresh" id="refreshUiSize" type="button">크기 갱신</button><div id="uiSizeResults">크기 갱신 버튼을 눌러주세요.</div></div>
 <button class="ui-grid-toggle" id="toggleUiGrid" type="button" aria-pressed="false">격자 OFF</button>
+<button class="ui-layout-finish" id="finishUiLayout" type="button" hidden>배치 완료</button>
 <div class="ui-grid-overlay" id="uiGridOverlay" aria-hidden="true"></div>
 <div class="background-stage" aria-hidden="true">
   <div class="background-layer" id="backgroundLayerA"></div>
@@ -439,7 +440,7 @@
         <h3 class="settings-card-title">UI 위치 설정</h3>
         <div class="ui-layout-actions">
           <button id="startUiLayout" type="button">위치 변경</button>
-          <button class="ui-layout-finish" id="finishUiLayout" type="button" hidden>배치 완료</button>
+          
           <button id="resetUiLayout" type="button">위치 초기화</button>
         </div>
         
@@ -600,7 +601,7 @@ layoutPanels.forEach(panel=>panel.classList.add("layout-panel"));
 let uiLayoutOffsets=(()=>{try{const v=JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}})();
 let uiLayoutEditing=false;
 function applyUiLayout(){[...layoutPanels,...document.querySelectorAll(".section")].forEach(panel=>{panel.classList.add("layout-panel");const key=panel.id||panel.classList[0],p=uiLayoutOffsets[key]||{};panel.style.setProperty("--layout-x",(Number(p.x)||0)+"px");panel.style.setProperty("--layout-y",(Number(p.y)||0)+"px");});}
-function setUiLayoutEditing(active){uiLayoutEditing=active;document.body.classList.toggle("ui-layout-editing",active);document.getElementById("startUiLayout").hidden=active;document.getElementById("finishUiLayout").hidden=!active;}
+function setUiLayoutEditing(active){uiLayoutEditing=active;document.body.classList.toggle("ui-layout-editing",active);document.getElementById("finishUiLayout").hidden=!active;}
 function saveUiLayout(){localStorage.setItem(UI_LAYOUT_KEY,JSON.stringify(uiLayoutOffsets));}
 applyUiLayout();
 document.getElementById("toggleUiGrid").addEventListener("click",()=>{const on=document.body.classList.toggle("ui-grid-visible");const b=document.getElementById("toggleUiGrid");b.textContent=on?"격자 ON":"격자 OFF";b.setAttribute("aria-pressed",String(on));});
