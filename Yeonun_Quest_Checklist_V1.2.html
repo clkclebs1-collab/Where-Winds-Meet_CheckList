@@ -187,12 +187,14 @@
     box-shadow:0 5px 16px #0002; transition:transform .2s,filter .2s,box-shadow .2s;
   }
   .add-main:hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 8px 20px #0003; }
-  .add-panel {
-    display:none; grid-template-columns:minmax(0,1fr) 170px auto; gap:9px;
-    padding:15px; margin:0 0 16px; border:1px solid var(--line);
-    border-radius:11px; background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent); box-shadow:0 8px 24px #0001;
-  }
-  .add-panel.open { display:grid; }
+  .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; backdrop-filter:blur(4px); }
+  .add-modal.open { display:flex; }
+  .add-dialog { width:min(100%,460px); padding:22px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
+  .add-dialog-title { margin:0 0 17px; color:var(--ink); font-size:17px; font-weight:800; }
+  .add-dialog-fields { display:grid; gap:11px; }
+  .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  .add-cancel { border:1px solid var(--line); border-radius:8px; padding:0 18px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
+  .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; padding:5px 8px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110de8; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
   input[type=text],select {
     width:100%; min-width:0; padding:10px 12px; color:var(--ink);
     background:var(--control); border:1px solid var(--line); border-radius:8px; outline:none;
@@ -313,9 +315,8 @@
       border-color:var(--accent); background:linear-gradient(135deg,var(--accent-bright),var(--accent));
       color:var(--accent-ink); box-shadow:0 4px 13px #0002;
     }
-    .add-panel { grid-template-columns:1fr; gap:9px; padding:12px; }
-    .add-panel input,.add-panel select { min-height:44px; }
-    .add-actions { justify-content:flex-end; }
+    .add-dialog { padding:18px; }
+    .add-dialog-fields input,.add-dialog-fields select { min-height:44px; }
     .add-actions button { min-height:44px; padding:10px 18px; }
     .columns { grid-template-columns:minmax(0,1fr); gap:10px; }
     .section { display:none; padding:0 14px 10px; border-radius:8px; }
@@ -354,6 +355,7 @@
 </style>
 </head>
 <body>
+<div class="ui-size-monitor" id="uiSizeMonitor" aria-live="off">UI 크기 측정 중…</div>
 <div class="background-stage" aria-hidden="true">
   <div class="background-layer" id="backgroundLayerA"></div>
   <div class="background-layer" id="backgroundLayerB"></div>
@@ -460,17 +462,22 @@
     </div>
   </div>
 
-  <form class="add-panel" id="addForm">
-    <input id="newTask" type="text" maxlength="100" placeholder="추가할 퀘스트 이름" required>
-    <select id="newCategory" aria-label="퀘스트 분류">
-      <option value="daily">일일퀘</option>
-      <option value="weekly">주간퀘</option>
-    </select>
-    <div class="add-actions">
-      <button class="add-main" type="submit">추가</button>
-      <button class="add-main" id="closeAdd" type="button">닫기</button>
-    </div>
-  </form>
+  <div class="add-modal" id="addModal" role="presentation">
+    <form class="add-dialog" id="addForm" role="dialog" aria-modal="true" aria-labelledby="addDialogTitle">
+      <h2 class="add-dialog-title" id="addDialogTitle">퀘스트 추가</h2>
+      <div class="add-dialog-fields">
+        <input id="newTask" type="text" maxlength="100" placeholder="추가할 퀘스트 이름" required>
+        <select id="newCategory" aria-label="퀘스트 분류">
+          <option value="daily">일일퀘</option>
+          <option value="weekly">주간퀘</option>
+        </select>
+      </div>
+      <div class="add-actions">
+        <button class="add-main" type="submit">추가</button>
+        <button class="add-cancel" id="closeAdd" type="button">취소</button>
+      </div>
+    </form>
+  </div>
 
   <nav class="mobile-section-nav" id="mobileSectionNav" role="tablist" aria-label="퀘스트 분류 선택">
     <button class="active" type="button" role="tab" data-section="daily" aria-controls="section-daily" aria-selected="true">일일퀘</button>
@@ -1304,22 +1311,25 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("focus", () => checkScheduledResets());
 
-const addForm=document.getElementById("addForm");
+const addForm=document.getElementById("addForm"),addModal=document.getElementById("addModal");
+function closeAddDialog(clearInput=true){
+  addModal.classList.remove("open");
+  if(clearInput)document.getElementById("newTask").value="";
+}
 document.getElementById("toggleAdd").addEventListener("click",()=>{
-  addForm.classList.toggle("open");
-  if(addForm.classList.contains("open")) document.getElementById("newTask").focus();
+  addModal.classList.add("open");
+  document.getElementById("newTask").focus();
 });
-document.getElementById("closeAdd").addEventListener("click",()=>{
-  addForm.classList.remove("open");
-  document.getElementById("newTask").value="";
-});
+document.getElementById("closeAdd").addEventListener("click",()=>closeAddDialog());
+addModal.addEventListener("click",event=>{if(event.target===addModal)closeAddDialog()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&addModal.classList.contains("open"))closeAddDialog()});
 addForm.addEventListener("submit",e=>{
   e.preventDefault();
   const input=document.getElementById("newTask"),text=input.value.trim();
   if(!text)return;
   const section=data.find(s=>s.id===document.getElementById("newCategory").value);
   if(!section)return;
-  section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";addForm.classList.remove("open");
+  section.tasks.push({id:makeId(),text,done:false});save();render();closeAddDialog();
 });
 document.getElementById("reset").addEventListener("click",()=>{
   if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 기본값으로 되돌리겠습니까?"))return;
@@ -1330,6 +1340,17 @@ document.getElementById("reset").addEventListener("click",()=>{
 checkScheduledResets(false);
 render();
 scheduleDailyResetCheck();
+function updateUiSizeMonitor(){
+  const main=document.querySelector("main"),monitor=document.getElementById("uiSizeMonitor");
+  if(!main||!monitor)return;
+  const rect=main.getBoundingClientRect();
+  monitor.textContent=`UI ${Math.round(rect.width)} × ${Math.round(rect.height)} px`;
+}
+const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
+uiSizeObserver.observe(document.querySelector("main"));
+window.addEventListener("resize",updateUiSizeMonitor);
+requestAnimationFrame(updateUiSizeMonitor);
+
 </script>
 </body>
 </html>
