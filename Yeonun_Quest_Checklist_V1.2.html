@@ -90,6 +90,40 @@
     border-color:var(--accent); filter:brightness(1.06); transform:translateY(-1px);
     box-shadow:0 4px 12px #0002;
   }
+  .settings-tabs { display:flex; gap:8px; margin:0 0 15px; border-bottom:1px solid var(--line); }
+  .settings-tab { min-width:110px; padding:10px 15px; border:1px solid transparent; border-bottom:0; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-size:12px; font-weight:700; }
+  .settings-tab.active { border-color:var(--line); background:var(--surface-raised); color:var(--accent-bright); }
+  .settings-tab-pane[hidden] { display:none !important; }
+  .layout-settings-card { margin-bottom:13px; }
+  .layout-mode-options { display:flex; flex-wrap:wrap; gap:18px; }
+  .layout-mode-options label { display:flex; align-items:center; gap:7px; font-size:12px; cursor:pointer; }
+  .layout-mode-options input { accent-color:var(--accent); }
+  .layout-actions { margin-top:14px; }
+  .layout-help-list { margin:0; padding-left:20px; color:var(--ink); font-size:12px; line-height:1.9; }
+  .layout-editor-bar { position:fixed; z-index:90; left:50%; bottom:18px; transform:translateX(-50%); display:flex; align-items:center; gap:18px; padding:10px 13px; border:1px solid var(--accent); border-radius:10px; background:#21180ff2; box-shadow:0 8px 30px #0008; color:var(--ink); font-size:12px; }
+  .layout-editor-bar[hidden] { display:none; }
+  .layout-editor-bar div { display:flex; gap:7px; }
+  .layout-editor-bar button { min-height:34px; padding:6px 12px; border:1px solid var(--line); border-radius:7px; background:var(--surface-raised); color:var(--ink); font-size:11px; }
+  .layout-editor-bar #confirmLayoutEdit { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); font-weight:800; }
+  main.custom-layout { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(6,minmax(105px,auto)); gap:12px; align-items:stretch; }
+  main.custom-layout > .hero, main.custom-layout > .toolbar, main.custom-layout > .add-panel, main.custom-layout > .footer,
+  main.custom-layout #sections > .section { min-width:0; width:100%; margin:0; }
+  main.custom-layout #sections { display:contents; }
+  main.custom-layout .mobile-section-nav { display:none !important; }
+  main.layout-editing { outline:1px dashed var(--accent-bright); outline-offset:8px; background-image:linear-gradient(to right,#d7aa5730 1px,transparent 1px),linear-gradient(to bottom,#d7aa5730 1px,transparent 1px); background-size:calc(100% / 6) 105px; }
+  main.layout-editing [data-layout-panel], main.layout-editing .section { position:relative; }
+  .layout-drag-handle { position:absolute; z-index:8; top:7px; right:8px; display:none; padding:5px 9px; border:1px solid var(--accent); border-radius:6px; background:#24190feF; color:var(--accent-bright); font-size:11px; cursor:grab; user-select:none; touch-action:none; }
+  main.layout-editing .layout-drag-handle { display:block; }
+  .layout-drag-handle:active { cursor:grabbing; }
+  .layout-dragging { opacity:.55; outline:2px solid var(--accent-bright) !important; }
+  .layout-drop-invalid { outline:2px solid #d97868 !important; }
+  @media (max-width:700px) {
+    main.custom-layout { display:block; }
+    main.custom-layout > .hero, main.custom-layout > .toolbar, main.custom-layout > .add-panel, main.custom-layout > .footer { margin-bottom:12px; }
+    main.custom-layout #sections { display:grid; }
+    main.layout-editing { background:none; }
+    .layout-editor-bar { width:calc(100vw - 20px); justify-content:space-between; gap:8px; font-size:10px; }
+  }
   .settings-grid {
     display:grid; grid-template-columns:minmax(190px,.8fr) minmax(330px,1.45fr) minmax(245px,1fr);
     gap:13px; align-items:stretch;
@@ -357,7 +391,7 @@
   <div class="background-layer" id="backgroundLayerB"></div>
 </div>
 <main>
-  <header class="hero" id="heroPanel">
+  <header class="hero" id="heroPanel" data-layout-panel="hero">
     <div class="hero-topbar">
       <div class="eyebrow">WHERE WINDS MEET</div>
     </div>
@@ -374,6 +408,11 @@
       <h2 class="settings-title" id="settingsTitle">화면 설정</h2>
       <button class="settings-close" id="closeSettings" type="button" aria-label="화면 설정 닫기">닫기</button>
     </div>
+    <div class="settings-tabs" role="tablist" aria-label="설정 메뉴">
+      <button class="settings-tab active" id="basicSettingsTab" type="button" role="tab" aria-selected="true" aria-controls="basicSettingsPane">기본 설정</button>
+      <button class="settings-tab" id="layoutSettingsTab" type="button" role="tab" aria-selected="false" aria-controls="layoutSettingsPane">UI 위치 설정</button>
+    </div>
+    <div class="settings-tab-pane" id="basicSettingsPane" role="tabpanel" aria-labelledby="basicSettingsTab">
     <div class="settings-grid">
       <section class="settings-card" aria-label="패널 투명도 설정">
         <h3 class="settings-card-title">패널 투명도 설정</h3>
@@ -446,16 +485,47 @@
         </div>
       </section>
     </div>
+    </div>
+    <div class="settings-tab-pane" id="layoutSettingsPane" role="tabpanel" aria-labelledby="layoutSettingsTab" hidden>
+      <section class="settings-card layout-settings-card">
+        <h3 class="settings-card-title">UI 배치 방식</h3>
+        <div class="layout-mode-options">
+          <label><input type="radio" name="layoutMode" value="centered" checked> 중앙배치</label>
+          <label><input type="radio" name="layoutMode" value="custom"> 자율배치</label>
+        </div>
+        <p class="setting-description">중앙배치는 기존 화면 구성을 유지합니다. 자율배치에서는 각 UI 패널을 격자에 맞춰 독립적으로 이동할 수 있습니다.</p>
+        <div class="settings-actions layout-actions">
+          <button id="startLayoutEdit" type="button" disabled>배치 편집 시작</button>
+          <button id="resetLayout" type="button">기본 배치로 초기화</button>
+        </div>
+        <p class="setting-description" id="layoutStatus" aria-live="polite">현재 중앙배치 방식입니다.</p>
+      </section>
+      <section class="settings-card layout-help-card">
+        <h3 class="settings-card-title">자율배치 사용 방법</h3>
+        <ol class="layout-help-list">
+          <li>자율배치를 선택한 뒤 배치 편집을 시작합니다.</li>
+          <li>화면에 표시되는 6열 × 6행 격자에서 패널 상단의 이동 손잡이를 드래그합니다.</li>
+          <li>놓을 위치에 맞춰 패널이 자동 정렬됩니다. 다른 패널과 겹치는 위치는 허용되지 않습니다.</li>
+          <li>배치 확정을 누르면 저장되고, 취소하면 편집 전 배치로 돌아갑니다.</li>
+        </ol>
+        <p class="setting-description">현재 단계에서는 패널 위치를 조절합니다. 패널 크기 조절은 별도 기능으로 추가할 수 있습니다.</p>
+      </section>
+    </div>
   </section>
 
-  <div class="toolbar">
+  <div class="layout-editor-bar" id="layoutEditorBar" hidden>
+    <span>격자에 맞춰 패널을 드래그하세요.</span>
+    <div><button id="cancelLayoutEdit" type="button">취소</button><button id="confirmLayoutEdit" type="button">배치 확정</button></div>
+  </div>
+
+  <div class="toolbar" data-layout-panel="toolbar">
     <div class="progress" id="progress">전체 진행 현황 <strong>0 / 8</strong> 완료</div>
     <div class="toolbar-actions">
       <button class="add-main" id="toggleAdd" type="button">＋ 퀘스트 추가</button>
     </div>
   </div>
 
-  <form class="add-panel" id="addForm">
+  <form class="add-panel" id="addForm" data-layout-panel="addForm">
     <input id="newTask" type="text" maxlength="100" placeholder="추가할 퀘스트 이름" required>
     <select id="newCategory" aria-label="퀘스트 분류">
       <option value="daily">일일퀘</option>
@@ -471,9 +541,9 @@
     <button class="active" type="button" role="tab" data-section="daily" aria-controls="section-daily" aria-selected="true">일일퀘</button>
     <button type="button" role="tab" data-section="weekly" aria-controls="section-weekly" aria-selected="false">주간퀘</button>
   </nav>
-  <div class="columns" id="sections"></div>
+  <div class="columns" id="sections" data-layout-container></div>
 
-  <div class="footer">
+  <div class="footer" data-layout-panel="footer">
     <span>체크 상태와 순서는 브라우저에 자동 저장됩니다.</span>
     <button class="reset" id="reset" type="button">기본값으로 돌아가기</button>
   </div>
@@ -572,7 +642,9 @@ const appState = {
     && [1000, 2000, 3000, 4000, 5000].includes(Number(storedAppState.backgroundDuration))
     ? Number(storedAppState.backgroundDuration) : 2000,
   backgroundDurationVersion: 2,
-  backgroundOrder: storedAppState.backgroundOrder === "random" ? "random" : "sequential"
+  backgroundOrder: storedAppState.backgroundOrder === "random" ? "random" : "sequential",
+  layoutMode: storedAppState.layoutMode === "custom" ? "custom" : "centered",
+  layoutPositions: storedAppState.layoutPositions && typeof storedAppState.layoutPositions === "object" ? storedAppState.layoutPositions : {}
 };
 
 function save() {
@@ -1162,6 +1234,180 @@ async function initializeHeroImage() {
   await renderBackgroundGallery();
   scheduleBackgroundRotation();
 }
+const DEFAULT_LAYOUT = {
+  hero:{col:1,row:1,colSpan:6,rowSpan:1},
+  toolbar:{col:1,row:2,colSpan:6,rowSpan:1},
+  addForm:{col:1,row:3,colSpan:6,rowSpan:1},
+  daily:{col:1,row:4,colSpan:3,rowSpan:2},
+  weekly:{col:4,row:4,colSpan:3,rowSpan:2},
+  footer:{col:1,row:6,colSpan:6,rowSpan:1}
+};
+let layoutEditSnapshot = null;
+let activeLayoutDrag = null;
+function getLayoutPosition(id) {
+  const saved = appState.layoutPositions[id];
+  const base = DEFAULT_LAYOUT[id];
+  if (!base) return null;
+  const value = saved && typeof saved === "object" ? saved : base;
+  const col = Math.max(1, Math.min(6, Number(value.col) || base.col));
+  const row = Math.max(1, Math.min(6, Number(value.row) || base.row));
+  const colSpan = Math.max(1, Math.min(6 - col + 1, Number(value.colSpan) || base.colSpan));
+  const rowSpan = Math.max(1, Math.min(6 - row + 1, Number(value.rowSpan) || base.rowSpan));
+  return {col,row,colSpan,rowSpan};
+}
+function getLayoutPanels() {
+  return [
+    ...document.querySelectorAll("main > [data-layout-panel]"),
+    ...document.querySelectorAll("#sections > .section")
+  ];
+}
+function applyLayoutPositions() {
+  const main = document.querySelector("main");
+  main.classList.toggle("custom-layout", appState.layoutMode === "custom");
+  if (appState.layoutMode !== "custom") {
+    getLayoutPanels().forEach(panel => { panel.style.gridColumn = ""; panel.style.gridRow = ""; });
+    return;
+  }
+  getLayoutPanels().forEach(panel => {
+    const id = panel.dataset.layoutPanel || panel.dataset.sectionId;
+    const pos = getLayoutPosition(id);
+    if (!pos) return;
+    panel.style.gridColumn = pos.col + " / span " + pos.colSpan;
+    panel.style.gridRow = pos.row + " / span " + pos.rowSpan;
+  });
+}
+function layoutPositionsOverlap(a,b) {
+  return a.col < b.col + b.colSpan && a.col + a.colSpan > b.col
+    && a.row < b.row + b.rowSpan && a.row + a.rowSpan > b.row;
+}
+function layoutPositionIsAvailable(id, candidate) {
+  return Object.keys(DEFAULT_LAYOUT).filter(other => other !== id).every(other => {
+    return !layoutPositionsOverlap(candidate,getLayoutPosition(other));
+  });
+}
+function setLayoutMode(mode) {
+  appState.layoutMode = mode === "custom" ? "custom" : "centered";
+  document.querySelectorAll('input[name="layoutMode"]').forEach(input => { input.checked = input.value === appState.layoutMode; });
+  document.getElementById("startLayoutEdit").disabled = appState.layoutMode !== "custom";
+  document.getElementById("layoutStatus").textContent = appState.layoutMode === "custom"
+    ? "자율배치가 선택되었습니다. 배치 편집을 시작해 패널을 이동하세요."
+    : "현재 중앙배치 방식입니다.";
+  applyLayoutPositions();
+  save();
+}
+function addLayoutHandles() {
+  getLayoutPanels().forEach(panel => {
+    if (panel.querySelector(":scope > .layout-drag-handle")) return;
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "layout-drag-handle";
+    handle.textContent = "⠿ 이동";
+    handle.setAttribute("aria-label","패널 위치 이동");
+    handle.addEventListener("pointerdown", event => beginLayoutPointerDrag(event,panel,handle));
+    panel.append(handle);
+  });
+}
+function beginLayoutPointerDrag(event,panel,handle) {
+  if (!document.querySelector("main").classList.contains("layout-editing") || event.button !== 0) return;
+  event.preventDefault();
+  const id = panel.dataset.layoutPanel || panel.dataset.sectionId;
+  const start = getLayoutPosition(id);
+  activeLayoutDrag = {id,panel,start,pointerId:event.pointerId};
+  handle.setPointerCapture(event.pointerId);
+  panel.classList.add("layout-dragging");
+  handle.textContent = "이동 중";
+}
+function updateLayoutDrag(event) {
+  if (!activeLayoutDrag) return;
+  const main = document.querySelector("main");
+  const rect = main.getBoundingClientRect();
+  const col = Math.max(1,Math.min(6,Math.floor((event.clientX - rect.left) / (rect.width / 6)) + 1));
+  const row = Math.max(1,Math.min(6,Math.floor((event.clientY - rect.top) / 117) + 1));
+  const pos = {...activeLayoutDrag.start,col,row};
+  pos.colSpan = Math.min(pos.colSpan,7-col);
+  pos.rowSpan = Math.min(pos.rowSpan,7-row);
+  activeLayoutDrag.candidate = pos;
+  const valid = layoutPositionIsAvailable(activeLayoutDrag.id,pos);
+  activeLayoutDrag.panel.classList.toggle("layout-drop-invalid",!valid);
+  activeLayoutDrag.panel.style.gridColumn = pos.col + " / span " + pos.colSpan;
+  activeLayoutDrag.panel.style.gridRow = pos.row + " / span " + pos.rowSpan;
+}
+function finishLayoutDrag(event) {
+  if (!activeLayoutDrag) return;
+  const drag = activeLayoutDrag;
+  activeLayoutDrag = null;
+  drag.panel.classList.remove("layout-dragging","layout-drop-invalid");
+  const handle = drag.panel.querySelector(".layout-drag-handle");
+  if (handle) handle.textContent = "⠿ 이동";
+  if (drag.candidate && layoutPositionIsAvailable(drag.id,drag.candidate)) {
+    appState.layoutPositions[drag.id] = drag.candidate;
+    applyLayoutPositions();
+    document.getElementById("layoutStatus").textContent = "패널 위치가 변경되었습니다. 배치 확정을 눌러 저장하세요.";
+  } else {
+    applyLayoutPositions();
+  }
+}
+function beginLayoutEditor() {
+  if (appState.layoutMode !== "custom") return;
+  layoutEditSnapshot = JSON.parse(JSON.stringify(appState.layoutPositions || {}));
+  document.querySelector("main").classList.add("layout-editing");
+  addLayoutHandles();
+  document.getElementById("layoutEditorBar").hidden = false;
+  setSettingsOpen(false);
+}
+function endLayoutEditor(confirmed) {
+  document.querySelector("main").classList.remove("layout-editing");
+  getLayoutPanels().forEach(panel => {
+    panel.classList.remove("layout-dragging","layout-drop-invalid");
+    panel.querySelectorAll(":scope > .layout-drag-handle").forEach(handle => handle.remove());
+  });
+  document.getElementById("layoutEditorBar").hidden = true;
+  if (!confirmed && layoutEditSnapshot) appState.layoutPositions = layoutEditSnapshot;
+  layoutEditSnapshot = null;
+  applyLayoutPositions();
+  save();
+  if (!confirmed) document.getElementById("layoutStatus").textContent = "변경 사항을 취소하고 이전 배치로 돌아왔습니다.";
+  else document.getElementById("layoutStatus").textContent = "배치가 저장되었습니다.";
+  setSettingsOpen(true);
+  document.getElementById("layoutSettingsTab").click();
+}
+document.querySelectorAll('input[name="layoutMode"]').forEach(input => {
+  input.addEventListener("change",() => {
+    if (input.checked) setLayoutMode(input.value);
+  });
+});
+document.getElementById("basicSettingsTab").addEventListener("click",() => {
+  document.getElementById("basicSettingsPane").hidden = false;
+  document.getElementById("layoutSettingsPane").hidden = true;
+  document.getElementById("basicSettingsTab").classList.add("active");
+  document.getElementById("layoutSettingsTab").classList.remove("active");
+  document.getElementById("basicSettingsTab").setAttribute("aria-selected","true");
+  document.getElementById("layoutSettingsTab").setAttribute("aria-selected","false");
+});
+document.getElementById("layoutSettingsTab").addEventListener("click",() => {
+  document.getElementById("basicSettingsPane").hidden = true;
+  document.getElementById("layoutSettingsPane").hidden = false;
+  document.getElementById("layoutSettingsTab").classList.add("active");
+  document.getElementById("basicSettingsTab").classList.remove("active");
+  document.getElementById("layoutSettingsTab").classList.add("active");
+  document.getElementById("layoutSettingsTab").setAttribute("aria-selected","true");
+  document.getElementById("basicSettingsTab").setAttribute("aria-selected","false");
+});
+document.getElementById("startLayoutEdit").addEventListener("click",beginLayoutEditor);
+document.getElementById("cancelLayoutEdit").addEventListener("click",() => endLayoutEditor(false));
+document.getElementById("confirmLayoutEdit").addEventListener("click",() => endLayoutEditor(true));
+document.getElementById("resetLayout").addEventListener("click",() => {
+  if (!confirm("모든 UI 패널의 위치를 기본 배치로 되돌릴까요?")) return;
+  appState.layoutPositions = {};
+  applyLayoutPositions();
+  save();
+  document.getElementById("layoutStatus").textContent = "기본 배치로 초기화했습니다.";
+});
+window.addEventListener("pointermove",updateLayoutDrag);
+window.addEventListener("pointerup",finishLayoutDrag);
+window.addEventListener("pointercancel",finishLayoutDrag);
+applyLayoutPositions();
+
 document.getElementById("openSettings").addEventListener("click", () => {
   setSettingsOpen(!document.getElementById("settingsPanel").classList.contains("open"));
 });
@@ -1328,6 +1574,7 @@ function render() {
     const card = document.createElement("section");
     card.className = "section";
     card.dataset.sectionId = section.id;
+    card.dataset.layoutPanel = section.id;
     card.id = "section-" + section.id;
     card.setAttribute("role", "tabpanel");
     const head = document.createElement("div"); head.className = "section-head";
@@ -1425,6 +1672,8 @@ function render() {
     card.append(list); root.append(card);
   });
   updateMobileSectionTabs();
+  if (appState.layoutMode === "custom") applyLayoutPositions();
+  if (document.querySelector("main").classList.contains("layout-editing")) addLayoutHandles();
   document.querySelector("#progress").innerHTML=`전체 진행 현황 <strong>${completed} / ${total}</strong> 완료`;
 }
 
