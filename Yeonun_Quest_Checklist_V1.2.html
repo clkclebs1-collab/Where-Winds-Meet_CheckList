@@ -196,7 +196,11 @@
   .add-dialog-fields input { grid-row:2; }
   .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
   .add-cancel { border:1px solid var(--line); border-radius:8px; padding:0 18px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
-  .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; padding:5px 8px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110de8; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
+  .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; width:230px; max-height:48vh; overflow:auto; padding:7px 9px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110df0; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
+  .ui-size-row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid #ffffff20; }
+  .ui-size-row:last-child { border-bottom:0; }
+  .ui-size-row span { min-width:0; color:#e4d4b7; }
+  .ui-size-row strong { flex:0 0 auto; color:#f0d18b; font-weight:700; }
   input[type=text],select {
     width:100%; min-width:0; padding:10px 12px; color:var(--ink);
     background:var(--control); border:1px solid var(--line); border-radius:8px; outline:none;
@@ -1343,13 +1347,35 @@ checkScheduledResets(false);
 render();
 scheduleDailyResetCheck();
 function updateUiSizeMonitor(){
-  const main=document.querySelector("main"),monitor=document.getElementById("uiSizeMonitor");
-  if(!main||!monitor)return;
-  const rect=main.getBoundingClientRect();
-  monitor.textContent=`UI ${Math.round(rect.width)} × ${Math.round(rect.height)} px`;
+  const monitor=document.getElementById("uiSizeMonitor");
+  if(!monitor)return;
+  const panels=[
+    [".hero","상단 메인 패널"],
+    [".settings-panel.open","화면 설정 패널"],
+    [".toolbar","퀘스트 도구 패널"],
+    [".add-dialog","퀘스트 추가 창"],
+    [".section","퀘스트 목록 패널"],
+    [".footer","하단 패널"],
+    [".mobile-section-nav","모바일 분류 탭"]
+  ];
+  const rows=[];
+  panels.forEach(([selector,label])=>{
+    document.querySelectorAll(selector).forEach((panel,index)=>{
+      const rect=panel.getBoundingClientRect();
+      if(rect.width<=0||rect.height<=0)return;
+      const suffix=selector===".section"?(index===0?" (일일퀘)":" (주간퀘)"):"";
+      rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
+    });
+  });
+  monitor.innerHTML=rows.length?rows.join(""):"표시할 패널이 없습니다.";
 }
 const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
-uiSizeObserver.observe(document.querySelector("main"));
+document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
+const uiSizeMutationObserver=new MutationObserver(()=>{
+  document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
+  updateUiSizeMonitor();
+});
+uiSizeMutationObserver.observe(document.querySelector("main"),{subtree:true,childList:true,attributes:true,attributeFilter:["class","style"]});
 window.addEventListener("resize",updateUiSizeMonitor);
 requestAnimationFrame(updateUiSizeMonitor);
 
