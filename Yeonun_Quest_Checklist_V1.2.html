@@ -141,12 +141,23 @@
     filter:none !important;
     cursor:not-allowed;
   }
-  .background-toggle.is-locked .background-icon {
+  .background-toggle.is-locked .background-icon,
+  .background-remove.is-locked .background-icon {
     stroke:#fff !important;
     opacity:1 !important;
     filter:drop-shadow(0 1px 2px #000b) !important;
   }
-  .background-remove:hover { color:#ff8585; }
+  .background-remove.is-locked,
+  .background-remove.is-locked:hover,
+  .background-remove.is-locked:active,
+  .background-remove.is-locked:focus,
+  .background-remove.is-locked:focus-visible {
+    color:#fff !important;
+    opacity:1 !important;
+    filter:none !important;
+    cursor:not-allowed;
+  }
+  .background-remove:hover:not(.is-locked) { color:#ff8585; }
   .background-icon { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000b); }
   .background-toggle:focus-visible,.background-remove:focus-visible { outline:2px solid var(--accent-bright); outline-offset:1px; }
   .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
