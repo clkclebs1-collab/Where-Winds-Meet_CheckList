@@ -91,6 +91,9 @@
     background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
   }
   .settings-card-title { margin:0 0 13px; font-size:13px; font-weight:800; letter-spacing:.02em; }
+  .background-settings-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+  .background-settings-header .settings-card-title { margin:0; }
+  .background-settings-header .setting-switch { flex:0 0 auto; margin:0; white-space:nowrap; }
   .setting-value-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; font-size:12px; }
   .setting-value-row label { font-size:12px; }
   .setting-value { color:var(--accent-bright); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
@@ -405,8 +408,10 @@
       </section>
 
       <section class="settings-card" aria-label="배경 전환 설정">
-        <h3 class="settings-card-title">배경 전환 설정</h3>
-        <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
+        <div class="background-settings-header">
+          <h3 class="settings-card-title">배경 전환 설정</h3>
+          <label class="setting-switch" id="autoBackgroundLabel"><input id="autoBackground" type="checkbox"><span>자동 전환 사용</span></label>
+        </div>
         <div class="settings-actions" style="margin-top:-4px"><button id="resetBackgroundSettings" type="button">기본값</button></div>
         <div class="background-options" id="backgroundOptions">
           <label class="background-option">이미지 교체 간격
