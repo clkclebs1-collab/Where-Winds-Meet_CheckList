@@ -130,12 +130,18 @@
   .background-toggle { left:5px; }
   .background-toggle.is-disabled { color:#c2c2c2; }
   .background-remove { right:5px; }
-  .background-toggle:hover:not(.is-locked),.background-remove:hover { color:var(--accent-bright); }
+  .background-toggle:hover:not(.is-locked) { color:var(--accent-bright); }
+  .background-remove:hover:not(.is-locked) { color:#ff8585; }
   .background-toggle.is-locked,
+  .background-remove.is-locked,
   .background-toggle.is-locked:hover,
+  .background-remove.is-locked:hover,
   .background-toggle.is-locked:active,
+  .background-remove.is-locked:active,
   .background-toggle.is-locked:focus,
-  .background-toggle.is-locked:focus-visible {
+  .background-remove.is-locked:focus,
+  .background-toggle.is-locked:focus-visible,
+  .background-remove.is-locked:focus-visible {
     color:#fff !important;
     opacity:1 !important;
     filter:none !important;
@@ -147,17 +153,6 @@
     opacity:1 !important;
     filter:drop-shadow(0 1px 2px #000b) !important;
   }
-  .background-remove.is-locked,
-  .background-remove.is-locked:hover,
-  .background-remove.is-locked:active,
-  .background-remove.is-locked:focus,
-  .background-remove.is-locked:focus-visible {
-    color:#fff !important;
-    opacity:1 !important;
-    filter:none !important;
-    cursor:not-allowed;
-  }
-  .background-remove:hover:not(.is-locked) { color:#ff8585; }
   .background-icon { display:block; width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000b); }
   .background-toggle:focus-visible,.background-remove:focus-visible { outline:2px solid var(--accent-bright); outline-offset:1px; }
   .background-empty { grid-column:1/-1; padding:16px 8px; color:var(--muted); text-align:center; font-size:11px; }
@@ -873,6 +868,11 @@ function createBackgroundIcon(type) {
   }
   return svg;
 }
+function setBackgroundControlLocked(button, locked) {
+  button.disabled = locked;
+  button.classList.toggle("is-locked", locked);
+  button.setAttribute("aria-disabled", String(locked));
+}
 async function renderBackgroundGallery() {
   const gallery = document.getElementById("backgroundGallery");
   const renderId = ++backgroundGalleryRenderId;
@@ -935,9 +935,7 @@ async function renderBackgroundGallery() {
     const isCurrentImage = item.id === appState.activeBackgroundId;
     const isLastEnabledImage = item.rotationEnabled !== false && enabledCount <= 1;
     const isRotationLocked = isCurrentImage || isLastEnabledImage;
-    rotationToggle.disabled = isRotationLocked;
-    rotationToggle.classList.toggle("is-locked", isRotationLocked);
-    rotationToggle.setAttribute("aria-disabled", String(isRotationLocked));
+    setBackgroundControlLocked(rotationToggle, isRotationLocked);
     rotationToggle.title = isCurrentImage
       ? "현재 배경이미지는 비활성화할 수 없습니다."
       : isLastEnabledImage
@@ -952,8 +950,7 @@ async function renderBackgroundGallery() {
       remove.className = "background-remove";
       remove.append(createBackgroundIcon("trash"));
       const isCurrentImage = item.id === appState.activeBackgroundId;
-      remove.disabled = isCurrentImage;
-      remove.classList.toggle("is-locked", isCurrentImage);
+      setBackgroundControlLocked(remove, isCurrentImage);
       remove.title = isCurrentImage ? "현재 배경이미지는 삭제할 수 없습니다." : "이미지 삭제";
       remove.setAttribute("aria-label", item.name + (isCurrentImage ? " 현재 배경이미지로 삭제 불가" : " 삭제"));
       remove.addEventListener("click", () => {
