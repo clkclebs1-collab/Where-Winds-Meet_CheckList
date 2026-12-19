@@ -1377,7 +1377,7 @@ addForm.addEventListener("submit",e=>{
   if(!text)return;
   const section=data.find(s=>s.id===document.getElementById("newCategory").value);
   if(!section)return;
-  section.tasks.push({id:makeId(),text,done:false});save();render();closeAddDialog();
+  section.tasks.push({id:makeId(),text,done:false});save();render(section.id);closeAddDialog();
 });
 document.getElementById("reset").addEventListener("click",()=>{
   if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 기본값으로 되돌리겠습니까?"))return;
