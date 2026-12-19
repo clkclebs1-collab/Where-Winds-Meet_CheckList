@@ -99,10 +99,8 @@
   body.ui-layout-editing .layout-panel { cursor:move; outline:1px dashed #e4b85f; outline-offset:2px; touch-action:none; user-select:none; }
   body.ui-layout-editing .layout-panel.layout-dragging { z-index:40!important; outline:2px solid #ffd477; box-shadow:0 0 0 4px #d7aa5733; }
   .layout-panel { transform:translate(var(--layout-x,0px),var(--layout-y,0px)); }
-  .ui-layout-card { margin-top:12px; }
   .ui-layout-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .ui-layout-actions button { border:1px solid var(--line); border-radius:7px; padding:8px 12px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
-  .ui-layout-status { margin:9px 0 0; color:var(--muted); font-size:11px; line-height:1.5; }
   .settings-card {
     min-width:0; padding:15px; border:1px solid var(--line-soft); border-radius:10px;
     background:color-mix(in srgb,var(--surface) var(--settings-fill),transparent);
@@ -438,11 +436,11 @@
       <section class="settings-card ui-layout-card" aria-label="UI 위치 설정">
         <h3 class="settings-card-title">UI 위치 설정</h3>
         <div class="ui-layout-actions">
-          <button id="startUiLayout" type="button">UI 위치 편집</button>
+          <button id="startUiLayout" type="button">위치 변경</button>
           <button id="finishUiLayout" type="button" hidden>배치 완료</button>
           <button id="resetUiLayout" type="button">위치 초기화</button>
         </div>
-        <p class="ui-layout-status" id="uiLayoutStatus">UI 위치 편집을 누른 뒤 각 패널을 드래그해 이동할 수 있습니다. 위치는 16px 단위로 정렬되어 자동 저장됩니다.</p>
+        
       </section>
       </div>
     </div>
@@ -600,7 +598,7 @@ layoutPanels.forEach(panel=>panel.classList.add("layout-panel"));
 let uiLayoutOffsets=(()=>{try{const v=JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}})();
 let uiLayoutEditing=false;
 function applyUiLayout(){[...layoutPanels,...document.querySelectorAll(".section")].forEach(panel=>{panel.classList.add("layout-panel");const key=panel.id||panel.classList[0],p=uiLayoutOffsets[key]||{};panel.style.setProperty("--layout-x",(Number(p.x)||0)+"px");panel.style.setProperty("--layout-y",(Number(p.y)||0)+"px");});}
-function setUiLayoutEditing(active){uiLayoutEditing=active;document.body.classList.toggle("ui-layout-editing",active);document.getElementById("startUiLayout").hidden=active;document.getElementById("finishUiLayout").hidden=!active;document.getElementById("uiLayoutStatus").textContent=active?"각 패널을 드래그해 이동하세요. 16px 격자에 맞춰 놓이며, 배치 완료를 누르면 편집 모드가 종료됩니다.":"UI 위치 편집을 누른 뒤 각 패널을 드래그해 이동할 수 있습니다. 위치는 16px 단위로 정렬되어 자동 저장됩니다.";}
+function setUiLayoutEditing(active){uiLayoutEditing=active;document.body.classList.toggle("ui-layout-editing",active);document.getElementById("startUiLayout").hidden=active;document.getElementById("finishUiLayout").hidden=!active;}
 function saveUiLayout(){localStorage.setItem(UI_LAYOUT_KEY,JSON.stringify(uiLayoutOffsets));}
 applyUiLayout();
 document.getElementById("toggleUiGrid").addEventListener("click",()=>{const on=document.body.classList.toggle("ui-grid-visible");const b=document.getElementById("toggleUiGrid");b.textContent=on?"격자 ON":"격자 OFF";b.setAttribute("aria-pressed",String(on));});
