@@ -195,7 +195,7 @@
     box-shadow:0 5px 16px #0002; transition:transform .2s,filter .2s,box-shadow .2s;
   }
   .add-main:hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 8px 20px #0003; }
-  .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; backdrop-filter:blur(4px); }
+  .add-modal { display:none; position:fixed; z-index:20; inset:0; align-items:center; justify-content:center; padding:20px; background:#000a; }
   .add-modal.open { display:flex; }
   .add-dialog { width:240px; height:240px; max-width:calc(100vw - 32px); padding:14px; overflow:auto; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--card-shadow); }
   .add-dialog-title { margin:0 0 12px; color:var(--ink); font-size:17px; font-weight:800; }
@@ -1418,7 +1418,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #12</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #13</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
