@@ -30,20 +30,7 @@
   }
   button,input,select { font:inherit; }
   button { cursor:pointer; }
-  main { position:relative; z-index:1; width:min(100%,1080px); margin:0 auto; transition:width .25s ease; }
-  main.layout-split { width:min(calc(100vw - 44px),1600px); }
-  main.layout-split .columns { grid-template-columns:minmax(280px,1fr) minmax(280px,1fr); gap:clamp(70px,12vw,220px); align-items:start; justify-content:center; }
-  main.layout-split .section { width:100%; max-width:560px; }
-  main.layout-custom { width:min(calc(100vw - 44px),1800px); display:grid; grid-template-columns:repeat(var(--layout-cols,3),minmax(0,1fr)); grid-auto-rows:minmax(180px,auto); gap:14px; align-items:stretch; }
-  main.layout-custom > .columns { display:contents; }
-  main.layout-custom .layout-panel { grid-column:var(--layout-col,1); grid-row:var(--layout-row,1); min-width:0; width:100%; }
-  main.layout-custom .layout-panel.layout-dragging { opacity:.42; }
-  main.layout-custom.layout-drag-active { background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px); background-size:calc((100% - 28px)/var(--layout-cols,3) + 14px) 194px; }
-  main.layout-custom .layout-panel[draggable="true"] { cursor:grab; }
-  main.layout-custom .layout-panel[draggable="true"]:active { cursor:grabbing; }
-  main.layout-custom .layout-drop-hint { grid-column:1/-1; color:var(--muted); font-size:11px; text-align:center; padding:8px; }
-  main.layout-custom .hero { grid-column:var(--layout-col,1); grid-row:var(--layout-row,1); }
-  main > .hero { resize:both; width:100%; height:238px; min-width:50%; min-height:119px; max-width:calc(100vw - 44px); max-height:calc(100vh - 60px); }
+  main { position:relative; z-index:1; width:min(100%,1080px); margin:0 auto; }
   .hero {
     position:relative; min-height:238px; display:flex; align-items:flex-end; isolation:isolate;
     overflow:hidden; border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
@@ -275,13 +262,6 @@
     .settings-grid { grid-template-columns:minmax(190px,.8fr) minmax(320px,1.4fr); }
     .settings-card:last-child { grid-column:1 / -1; }
   }
-  @media (max-width:980px) {
-    main.layout-split { width:100%; }
-    main.layout-split .columns { gap:28px; }
-  }
-  @media (max-width:700px) {
-    main.layout-split .columns { grid-template-columns:minmax(0,1fr); gap:10px; }
-  }
   @media (max-width:700px) {
     body { padding:12px 10px 28px; background-attachment:scroll; }
     main { width:100%; }
@@ -399,21 +379,6 @@
           <output class="setting-value" id="panelBlurValue" for="panelBlur">10px</output>
         </div>
         <input class="setting-range" id="panelBlur" type="range" min="0" max="10" step="1" value="10">
-      </section>
-
-      <section class="settings-card" aria-label="화면 배치 설정">
-        <h3 class="settings-card-title">화면 배치 설정</h3>
-        <label class="background-option">배치 모드
-          <select id="layoutMode">
-            <option value="center">중앙 배치</option>
-            <option value="split">좌우 분산 배치</option>
-            <option value="custom">사용자 지정 배치</option>
-          </select>
-        </label>
-        <div id="customLayoutControls" hidden style="margin-top:12px">
-          <p class="setting-description">패널을 마우스로 끌어 원하는 화면 구역에 놓으세요. 화면이 넓어질수록 배치 구역도 자동으로 늘어납니다. 최소 3열 × 2행을 지원합니다.</p>
-          <p class="setting-description">배치 모드를 선택한 뒤 화면의 패널을 직접 드래그하면 됩니다.</p>
-        </div>
       </section>
 
       <section class="settings-card" aria-label="배경 이미지 관리">
@@ -569,10 +534,6 @@ const appState = {
     ? storedAppState.resetPeriods
     : {},
   includeHeroPanel: storedAppState.includeHeroPanel === true,
-  layoutMode: ["center","split","custom"].includes(storedAppState.layoutMode) ? storedAppState.layoutMode : "center",
-  layoutPositions: storedAppState.layoutPositions && typeof storedAppState.layoutPositions === "object" ? storedAppState.layoutPositions : {},
-  heroWidth: Number.isFinite(Number(storedAppState.heroWidth)) ? Number(storedAppState.heroWidth) : 0,
-  heroHeight: Number.isFinite(Number(storedAppState.heroHeight)) ? Number(storedAppState.heroHeight) : 0,
   panelTransparencyDefaultVersion: 2,
   panelTransparency: Number.isFinite(Number(storedAppState.panelTransparency))
     ? Math.max(0, Math.min(100, storedAppState.panelTransparencyDefaultVersion === 2
@@ -823,79 +784,6 @@ function setHeroImage(url, animate = false) {
     nextLayer.style.transform = "translateX(0) scale(1)";
     backgroundTransitionTimer = null;
   }, duration + 60);
-}
-function getLayoutColumns() {
-  return Math.max(3, Math.floor((window.innerWidth - 44 + 14) / 300));
-}
-function applyLayoutMode() {
-  const main = document.querySelector("main");
-  main.classList.toggle("layout-split", appState.layoutMode === "split");
-  main.classList.toggle("layout-custom", appState.layoutMode === "custom");
-  document.getElementById("customLayoutControls").hidden = appState.layoutMode !== "custom";
-  if (appState.layoutMode !== "custom") return;
-  const columns = getLayoutColumns();
-  main.style.setProperty("--layout-cols", columns);
-  const panels = [
-    ["hero", document.getElementById("heroPanel")],
-    ["toolbar", main.querySelector(".toolbar")],
-    ["daily", document.getElementById("section-daily")],
-    ["weekly", document.getElementById("section-weekly")],
-    ["footer", main.querySelector(".footer")]
-  ];
-  panels.forEach(([key, panel], index) => {
-    if (!panel) return;
-    panel.classList.add("layout-panel");
-    panel.dataset.layoutPanel = key;
-    panel.draggable = true;
-    const fallback = {hero:[2,1],toolbar:[2,2],daily:[1,3],weekly:[3,3],footer:[2,4]}[key];
-    const position = appState.layoutPositions[key] || fallback;
-    const col = Math.max(1, Math.min(columns, Number(position[0]) || fallback[0]));
-    const row = Math.max(1, Number(position[1]) || fallback[1]);
-    panel.style.setProperty("--layout-col", col);
-    panel.style.setProperty("--layout-row", row);
-    appState.layoutPositions[key] = [col,row];
-  });
-  const addPanel = main.querySelector(".add-panel");
-  const mobileNav = main.querySelector(".mobile-section-nav");
-  [addPanel,mobileNav].forEach(panel => { if(panel){panel.classList.add("layout-panel");panel.dataset.layoutPanel="utility";panel.draggable=false;} });
-}
-function enablePanelDragLayout() {
-  const main = document.querySelector("main");
-  let draggedPanel = null;
-  main.addEventListener("dragstart", event => {
-    if (appState.layoutMode !== "custom") return;
-    const panel = event.target.closest(".layout-panel[data-layout-panel]");
-    if (!panel || panel.dataset.layoutPanel === "utility") return;
-    draggedPanel = panel;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", panel.dataset.layoutPanel);
-    panel.classList.add("layout-dragging");
-    main.classList.add("layout-drag-active");
-  });
-  main.addEventListener("dragover", event => {
-    if (!draggedPanel || appState.layoutMode !== "custom") return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-  });
-  main.addEventListener("drop", event => {
-    if (!draggedPanel || appState.layoutMode !== "custom") return;
-    event.preventDefault();
-    const rect = main.getBoundingClientRect();
-    const columns = getLayoutColumns();
-    const colWidth = rect.width / columns;
-    const col = Math.max(1, Math.min(columns, Math.floor((event.clientX - rect.left) / colWidth) + 1));
-    const rowHeight = 194;
-    const row = Math.max(1, Math.floor((event.clientY - rect.top + main.scrollTop) / rowHeight) + 1);
-    const key = draggedPanel.dataset.layoutPanel;
-    appState.layoutPositions[key] = [col,row];
-    applyLayoutMode();
-    save();
-  });
-  main.addEventListener("dragend", () => {
-    if (draggedPanel) draggedPanel.classList.remove("layout-dragging");
-    draggedPanel = null;
-    main.classList.remove("layout-drag-active");
-  });
 }
 function setSettingsOpen(open) {
   const panel = document.getElementById("settingsPanel");
@@ -1391,23 +1279,6 @@ document.getElementById("backgroundOrder").addEventListener("change", event => {
   save();
   scheduleBackgroundRotation();
 });
-document.getElementById("layoutMode").addEventListener("change", event => {
-  appState.layoutMode = event.target.value;
-  applyLayoutMode();
-  save();
-});
-document.getElementById("layoutMode").value = appState.layoutMode;
-applyLayoutMode();
-enablePanelDragLayout();
-window.addEventListener("resize", () => { if (appState.layoutMode === "custom") applyLayoutMode(); });
-const heroResizeObserver = new ResizeObserver(entries => {
-  const rect = entries[0] && entries[0].contentRect;
-  if (!rect || rect.width < 1 || rect.height < 1) return;
-  appState.heroWidth = Math.round(rect.width);
-  appState.heroHeight = Math.round(rect.height);
-  save();
-});
-heroResizeObserver.observe(document.getElementById("heroPanel"));
 initializeHeroImage();
 
 function getNextResetDate(sectionId, now = new Date()) {
