@@ -122,6 +122,7 @@
   .background-select img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#100c08; }
   .background-meta { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:7px 8px; font-size:10px; }
   .background-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .background-name.is-disabled { text-decoration:line-through; opacity:.6; }
   .background-current { flex:0 0 auto; color:var(--accent-bright); font-size:9px; font-weight:800; }
   .background-toggle,.background-remove { position:absolute; top:5px; display:grid; place-items:center; width:25px; height:25px; padding:0; border:0; border-radius:0; background:transparent; color:#fff; cursor:pointer; }
   .background-toggle { left:5px; }
@@ -664,6 +665,7 @@ let backgroundTransitionTimer = null;
 let backgroundRotationTimer = null;
 let backgroundSelectionRequestId = 0;
 let backgroundGalleryRenderId = 0;
+const transitioningBackgroundIds = new Set();
 
 function openImageDb() {
   return new Promise((resolve, reject) => {
@@ -930,24 +932,38 @@ async function selectBackgroundImage(id, animate = true, rotationOnly = false) {
   const requestId = ++backgroundSelectionRequestId;
   const item = appState.backgroundImages.find(entry => entry.id === id);
   if (!item || (rotationOnly && item.rotationEnabled === false)) return;
+  transitioningBackgroundIds.add(id);
 
   let source = "";
   try { source = await getBackgroundSource(item); }
   catch (error) { console.warn("배경 이미지 읽기 실패", error); }
 
   // 읽는 도중 새 선택·비활성화·삭제가 발생했다면 이전 요청은 적용하지 않는다.
-  if (requestId !== backgroundSelectionRequestId) return;
+  if (requestId !== backgroundSelectionRequestId) {
+    transitioningBackgroundIds.delete(id);
+    return;
+  }
   const currentItem = appState.backgroundImages.find(entry => entry.id === id);
-  if (!currentItem || (rotationOnly && currentItem.rotationEnabled === false)) return;
+  if (!currentItem || (rotationOnly && currentItem.rotationEnabled === false)) {
+    transitioningBackgroundIds.delete(id);
+    return;
+  }
 
   if (!source) {
+    transitioningBackgroundIds.delete(id);
     alert("이미지를 불러올 수 없습니다. 해당 이미지를 다시 등록해 주세요.");
     return;
   }
   appState.activeBackgroundId = currentItem.id;
   appState.imageUrl = currentItem.type === "url" ? currentItem.url : "";
   save();
+  const transitionDuration = animate && backgroundLayers[activeBackgroundLayer].style.backgroundImage && appState.backgroundEffect !== "none"
+    ? Number(appState.backgroundDuration) || 0
+    : 0;
   setHeroImage(source, animate);
+  setTimeout(() => {
+    transitioningBackgroundIds.delete(id);
+  }, transitionDuration + 80);
   renderBackgroundGallery();
   scheduleBackgroundRotation();
 }
@@ -1003,7 +1019,7 @@ async function renderBackgroundGallery() {
     const meta = document.createElement("span");
     meta.className = "background-meta";
     const name = document.createElement("span");
-    name.className = "background-name";
+    name.className = "background-name" + (item.rotationEnabled === false ? " is-disabled" : "");
     name.textContent = item.name;
     meta.append(name);
     if (item.id === appState.activeBackgroundId) {
@@ -1075,8 +1091,15 @@ async function renderBackgroundGallery() {
 }
 async function removeBackgroundImage(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
-  // 현재 화면에 표시 중인 이미지는 UI와 함수 양쪽에서 삭제를 차단한다.
-  if (!item || item.builtin || appState.activeBackgroundId === id) return;
+  if (!item || item.builtin) return;
+  if (appState.activeBackgroundId === id) {
+    alert("현재 배경으로 표시 중인 이미지는 삭제할 수 없습니다. 다른 이미지로 변경한 후 삭제해 주세요.");
+    return;
+  }
+  if (transitioningBackgroundIds.has(id)) {
+    alert("현재 배경 이미지로 전환 중인 이미지는 삭제할 수 없습니다. 전환이 완료된 후 다시 시도해 주세요.");
+    return;
+  }
 
   // 삭제가 시작되면 이전 이미지 읽기 요청과 자동 전환 예약을 무효화한다.
   backgroundSelectionRequestId++;
