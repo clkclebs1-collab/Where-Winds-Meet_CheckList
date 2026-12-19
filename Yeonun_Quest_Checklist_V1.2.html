@@ -199,6 +199,7 @@
   .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
   .add-cancel { border:1px solid var(--line); border-radius:8px; padding:0 18px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
   .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; width:230px; max-height:48vh; overflow:auto; padding:7px 9px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110df0; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
+  .ui-size-commit { margin-bottom:5px; padding-bottom:5px; border-bottom:1px solid #d7aa5780; color:#fff0c7; font-weight:800; letter-spacing:.04em; }
   .ui-size-row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid #ffffff20; }
   .ui-size-row:last-child { border-bottom:0; }
   .ui-size-row span { min-width:0; color:#e4d4b7; }
@@ -1379,7 +1380,7 @@ function updateUiSizeMonitor(){
       rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
     });
   });
-  monitor.innerHTML=rows.length?rows.join(""):"표시할 패널이 없습니다.";
+  monitor.innerHTML='<div class="ui-size-commit">COMMIT #1</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
 document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
