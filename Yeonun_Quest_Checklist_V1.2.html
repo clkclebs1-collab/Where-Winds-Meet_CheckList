@@ -664,11 +664,11 @@ function updateBackgroundOptionsState() {
   const canEnableRotation = hasMultipleImages && hasEnoughActiveImages;
   if (!canEnableRotation) appState.autoBackground = false;
 
-  const canRotate = canEnableRotation && appState.autoBackground;
+  const canRotate = true;
   const toggle = document.getElementById("autoBackground");
   document.getElementById("autoBackgroundLabel").classList.toggle("unavailable", !canEnableRotation);
-  document.getElementById("backgroundOptions").classList.toggle("disabled", !canRotate);
-  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = !canRotate; });
+  document.getElementById("backgroundOptions").classList.remove("disabled");
+  document.querySelectorAll("#backgroundOptions select").forEach(select => { select.disabled = false; });
   toggle.disabled = !canEnableRotation;
   toggle.checked = appState.autoBackground;
 
@@ -731,7 +731,7 @@ async function toggleBackgroundImageRotation(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
   if (!item) return;
   const wasEnabled = item.rotationEnabled !== false;
-  if (wasEnabled && getRotationImages().length <= 1) return;
+
 
   // 진행 중인 이미지 읽기 작업이 변경 전 상태를 덮어쓰지 못하게 한다.
   backgroundSelectionRequestId++;
@@ -899,13 +899,8 @@ async function renderBackgroundGallery() {
       remove.type = "button";
       remove.className = "background-remove";
       remove.append(createBackgroundIcon("trash"));
-      const isCurrentImage = item.id === appState.activeBackgroundId;
-      remove.disabled = isCurrentImage;
-      remove.title = isCurrentImage ? "현재 표시 중인 이미지는 삭제할 수 없습니다." : "이미지 삭제";
-      remove.setAttribute("aria-label", isCurrentImage
-        ? item.name + " 현재 표시 중인 이미지 (삭제 불가)"
-        : item.name + " 삭제");
-      remove.setAttribute("aria-disabled", String(isCurrentImage));
+      remove.title = "이미지 삭제";
+      remove.setAttribute("aria-label", item.name + " 삭제");
       remove.addEventListener("click", () => removeBackgroundImage(item.id));
       card.append(remove);
     }
