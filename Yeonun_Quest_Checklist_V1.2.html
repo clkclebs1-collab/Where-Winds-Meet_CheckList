@@ -105,12 +105,17 @@
   .layout-editor-bar div { display:flex; gap:7px; }
   .layout-editor-bar button { min-height:34px; padding:6px 12px; border:1px solid var(--line); border-radius:7px; background:var(--surface-raised); color:var(--ink); font-size:11px; }
   .layout-editor-bar #confirmLayoutEdit { border-color:var(--accent); background:var(--accent); color:var(--accent-ink); font-weight:800; }
-  main.custom-layout { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(6,minmax(105px,auto)); gap:12px; align-items:stretch; }
+  main.custom-layout {
+    display:grid; width:100%; max-width:none; min-height:calc(100vh - 86px); margin:0;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:repeat(6,minmax(120px,1fr));
+    gap:12px; align-items:stretch;
+  }
   main.custom-layout > .hero, main.custom-layout > .toolbar, main.custom-layout > .add-panel, main.custom-layout > .footer,
   main.custom-layout #sections > .section { min-width:0; width:100%; margin:0; }
   main.custom-layout #sections { display:contents; }
   main.custom-layout .mobile-section-nav { display:none !important; }
-  main.layout-editing { outline:1px dashed var(--accent-bright); outline-offset:8px; background-image:linear-gradient(to right,#d7aa5730 1px,transparent 1px),linear-gradient(to bottom,#d7aa5730 1px,transparent 1px); background-size:calc(100% / 6) 105px; }
+  main.layout-editing { outline:1px dashed var(--accent-bright); outline-offset:8px; background-image:linear-gradient(to right,#d7aa5730 1px,transparent 1px),linear-gradient(to bottom,#d7aa5730 1px,transparent 1px); background-size:calc((100% + 60px) / 6) calc((100% + 60px) / 6); }
   main.layout-editing [data-layout-panel], main.layout-editing .section { position:relative; }
   .layout-drag-handle { position:absolute; z-index:8; top:7px; right:8px; display:none; padding:5px 9px; border:1px solid var(--accent); border-radius:6px; background:#24190feF; color:var(--accent-bright); font-size:11px; cursor:grab; user-select:none; touch-action:none; }
   main.layout-editing .layout-drag-handle { display:block; }
@@ -504,11 +509,11 @@
         <h3 class="settings-card-title">자율배치 사용 방법</h3>
         <ol class="layout-help-list">
           <li>자율배치를 선택한 뒤 배치 편집을 시작합니다.</li>
-          <li>화면에 표시되는 6열 × 6행 격자에서 패널 상단의 이동 손잡이를 드래그합니다.</li>
+          <li>브라우저 화면에 맞춰 조정되는 6열 × 6행 격자에서 패널 상단의 이동 손잡이를 드래그합니다.</li>
           <li>놓을 위치에 맞춰 패널이 자동 정렬됩니다. 다른 패널과 겹치는 위치는 허용되지 않습니다.</li>
           <li>배치 확정을 누르면 저장되고, 취소하면 편집 전 배치로 돌아갑니다.</li>
         </ol>
-        <p class="setting-description">현재 단계에서는 패널 위치를 조절합니다. 패널 크기 조절은 별도 기능으로 추가할 수 있습니다.</p>
+        <p class="setting-description">패널 크기는 고정되어 있으며, 위치만 이동할 수 있습니다. 브라우저 화면 크기에 따라 격자 영역과 칸 크기가 자동으로 조정됩니다.</p>
       </section>
     </div>
   </section>
@@ -1263,8 +1268,9 @@ function getLayoutPanels() {
 }
 function applyLayoutPositions() {
   const main = document.querySelector("main");
-  main.classList.toggle("custom-layout", appState.layoutMode === "custom" && window.innerWidth > 700);
-  if (appState.layoutMode !== "custom" || window.innerWidth <= 700) {
+  const useCustomGrid = appState.layoutMode === "custom" && window.innerWidth > 700;
+  main.classList.toggle("custom-layout",useCustomGrid);
+  if (!useCustomGrid) {
     getLayoutPanels().forEach(panel => { panel.style.gridColumn = ""; panel.style.gridRow = ""; });
     return;
   }
@@ -1275,6 +1281,15 @@ function applyLayoutPositions() {
     panel.style.gridColumn = pos.col + " / span " + pos.colSpan;
     panel.style.gridRow = pos.row + " / span " + pos.rowSpan;
   });
+}
+function getGridTrackIndex(position,start,tracks,gap) {
+  let cursor = start;
+  for (let index = 0; index < tracks.length; index++) {
+    const end = cursor + tracks[index];
+    if (position <= end || index === tracks.length - 1) return index + 1;
+    cursor = end + gap;
+  }
+  return tracks.length;
 }
 function layoutPositionsOverlap(a,b) {
   return a.col < b.col + b.colSpan && a.col + a.colSpan > b.col
@@ -1321,16 +1336,13 @@ function updateLayoutDrag(event) {
   if (!activeLayoutDrag) return;
   const main = document.querySelector("main");
   const rect = main.getBoundingClientRect();
-  const col = Math.max(1,Math.min(6,Math.floor((event.clientX - rect.left) / (rect.width / 6)) + 1));
-  const rowTracks = getComputedStyle(main).gridTemplateRows.split(" ").map(value => parseFloat(value) || 105);
-  const gap = parseFloat(getComputedStyle(main).rowGap) || 12;
-  let cursorY = rect.top;
-  let row = 6;
-  for (let index = 0; index < 6; index++) {
-    const trackEnd = cursorY + (rowTracks[index] || 105);
-    if (event.clientY <= trackEnd) { row = index + 1; break; }
-    cursorY = trackEnd + gap;
-  }
+  const styles = getComputedStyle(main);
+  const columnTracks = styles.gridTemplateColumns.split(" ").map(value => parseFloat(value)).filter(Number.isFinite);
+  const rowTracks = styles.gridTemplateRows.split(" ").map(value => parseFloat(value)).filter(Number.isFinite);
+  const columnGap = parseFloat(styles.columnGap) || 0;
+  const rowGap = parseFloat(styles.rowGap) || 0;
+  const col = getGridTrackIndex(event.clientX,rect.left,columnTracks,columnGap);
+  const row = getGridTrackIndex(event.clientY,rect.top,rowTracks,rowGap);
   const pos = {...activeLayoutDrag.start,col,row};
   pos.colSpan = Math.min(pos.colSpan,7-col);
   pos.rowSpan = Math.min(pos.rowSpan,7-row);
