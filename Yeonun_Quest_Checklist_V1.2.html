@@ -598,11 +598,11 @@ function save(){
  localStorage.setItem(BACKGROUND_SETTINGS_KEY,JSON.stringify({autoBackground:appState.autoBackground,backgroundInterval:appState.backgroundInterval,backgroundEffect:appState.backgroundEffect,backgroundDuration:appState.backgroundDuration,backgroundOrder:appState.backgroundOrder}));
 }
 const root = document.getElementById("sections");
-const layoutPanels=[document.getElementById("heroPanel"),document.querySelector(".toolbar"),document.getElementById("sections"),document.querySelector(".footer")];
+const layoutPanels=[document.getElementById("heroPanel"),document.querySelector(".toolbar"),document.querySelector(".footer")];
 layoutPanels.forEach(panel=>panel.classList.add("layout-panel"));
 let uiLayoutOffsets=(()=>{try{const v=JSON.parse(localStorage.getItem(UI_LAYOUT_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}})();
 let uiLayoutEditing=false;
-function applyUiLayout(){layoutPanels.forEach(panel=>{const key=panel.id||panel.classList[0],p=uiLayoutOffsets[key]||{};panel.style.setProperty("--layout-x",(Number(p.x)||0)+"px");panel.style.setProperty("--layout-y",(Number(p.y)||0)+"px");});}
+function applyUiLayout(){[...layoutPanels,...document.querySelectorAll(".section")].forEach(panel=>{panel.classList.add("layout-panel");const key=panel.id||panel.classList[0],p=uiLayoutOffsets[key]||{};panel.style.setProperty("--layout-x",(Number(p.x)||0)+"px");panel.style.setProperty("--layout-y",(Number(p.y)||0)+"px");});}
 function setUiLayoutEditing(active){uiLayoutEditing=active;document.body.classList.toggle("ui-layout-editing",active);document.getElementById("startUiLayout").hidden=active;document.getElementById("finishUiLayout").hidden=!active;document.getElementById("uiLayoutStatus").textContent=active?"각 패널을 드래그해 이동하세요. 16px 격자에 맞춰 놓이며, 배치 완료를 누르면 편집 모드가 종료됩니다.":"UI 위치 편집을 누른 뒤 각 패널을 드래그해 이동할 수 있습니다. 위치는 16px 단위로 정렬되어 자동 저장됩니다.";}
 function saveUiLayout(){localStorage.setItem(UI_LAYOUT_KEY,JSON.stringify(uiLayoutOffsets));}
 applyUiLayout();
@@ -610,7 +610,9 @@ document.getElementById("toggleUiGrid").addEventListener("click",()=>{const on=d
 document.getElementById("startUiLayout").addEventListener("click",()=>{setUiLayoutEditing(true);setSettingsOpen(false);});
 document.getElementById("finishUiLayout").addEventListener("click",()=>setUiLayoutEditing(false));
 document.getElementById("resetUiLayout").addEventListener("click",()=>{uiLayoutOffsets={};saveUiLayout();applyUiLayout();});
-layoutPanels.forEach(panel=>{panel.addEventListener("pointerdown",event=>{if(!uiLayoutEditing||event.button!==0||event.target.closest("button,input,select,textarea,a,label"))return;const key=panel.id||panel.classList[0],start=uiLayoutOffsets[key]||{x:0,y:0},sx=event.clientX,sy=event.clientY;panel.setPointerCapture(event.pointerId);panel.classList.add("layout-dragging");const move=e=>{const x=Math.round((Number(start.x||0)+e.clientX-sx)/16)*16,y=Math.round((Number(start.y||0)+e.clientY-sy)/16)*16;panel.style.setProperty("--layout-x",x+"px");panel.style.setProperty("--layout-y",y+"px");panel.dataset.pendingX=x;panel.dataset.pendingY=y;};const end=()=>{panel.classList.remove("layout-dragging");uiLayoutOffsets[key]={x:Number(panel.dataset.pendingX)||0,y:Number(panel.dataset.pendingY)||0};delete panel.dataset.pendingX;delete panel.dataset.pendingY;saveUiLayout();panel.removeEventListener("pointermove",move);panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);};panel.addEventListener("pointermove",move);panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);event.preventDefault();});});
+function attachLayoutDrag(panel){if(panel.dataset.layoutDragBound==="1")return;panel.dataset.layoutDragBound="1";panel.addEventListener("pointerdown",event=>{if(!uiLayoutEditing||event.button!==0||event.target.closest("button,input,select,textarea,a,label"))return;const key=panel.id||panel.classList[0],start=uiLayoutOffsets[key]||{x:0,y:0},sx=event.clientX,sy=event.clientY;panel.setPointerCapture(event.pointerId);panel.classList.add("layout-dragging");const move=e=>{const x=Math.round((Number(start.x||0)+e.clientX-sx)/16)*16,y=Math.round((Number(start.y||0)+e.clientY-sy)/16)*16;panel.style.setProperty("--layout-x",x+"px");panel.style.setProperty("--layout-y",y+"px");panel.dataset.pendingX=x;panel.dataset.pendingY=y;};const end=()=>{panel.classList.remove("layout-dragging");uiLayoutOffsets[key]={x:Number(panel.dataset.pendingX)||0,y:Number(panel.dataset.pendingY)||0};delete panel.dataset.pendingX;delete panel.dataset.pendingY;saveUiLayout();panel.removeEventListener("pointermove",move);panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);};panel.addEventListener("pointermove",move);panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);event.preventDefault();});}
+layoutPanels.forEach(attachLayoutDrag);
+root.addEventListener("pointerdown",event=>{const panel=event.target.closest(".section");if(panel&&root.contains(panel))attachLayoutDrag(panel);});
 const mobileSectionNav = document.getElementById("mobileSectionNav");
 let activeMobileSection = "daily";
 function updateMobileSectionTabs() {
@@ -1241,7 +1243,10 @@ function render(sectionId = null) {
   data.forEach(section => {
     if (sectionId !== null && section.id !== sectionId) return;
     const card = document.createElement("section");
-    card.className = "section";
+    card.className = "section layout-panel";
+    const savedPanelOffset=uiLayoutOffsets[card.id||("section-"+section.id)]||{};
+    card.style.setProperty("--layout-x",(Number(savedPanelOffset.x)||0)+"px");
+    card.style.setProperty("--layout-y",(Number(savedPanelOffset.y)||0)+"px");
     card.dataset.sectionId = section.id;
     card.id = "section-" + section.id;
     card.setAttribute("role", "tabpanel");
