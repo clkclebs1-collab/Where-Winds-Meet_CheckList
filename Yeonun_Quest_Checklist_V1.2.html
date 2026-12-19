@@ -30,9 +30,9 @@
   }
   button,input,select { font:inherit; }
   button { cursor:pointer; }
-  main { position:relative; z-index:1; width:min(100%,1080px); margin:0 auto; }
+  main { position:relative; z-index:1; width:1080px; margin:0 auto; }
   .hero {
-    position:relative; min-height:238px; display:flex; align-items:flex-end; isolation:isolate;
+    position:relative; width:1080px; height:238px; min-height:238px; display:flex; align-items:flex-end; isolation:isolate;
     overflow:hidden; border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);
     border-radius:5px; background:linear-gradient(115deg,#11191480 0%,#11191435 58%,#11191410 100%);
     box-shadow:var(--card-shadow);
@@ -177,7 +177,7 @@
   .background-option select { min-height:38px; padding:8px 9px; font-size:11px; }
   .background-options.disabled { opacity:.45; }
   .toolbar {
-    display:flex; justify-content:space-between; align-items:center; gap:14px;
+    display:flex; width:1080px; height:68px; min-height:68px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:14px;
     margin:22px 0 14px; padding:12px 15px; border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent); backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
   }
   .progress {
@@ -222,14 +222,15 @@
     border:1px solid var(--accent); border-radius:8px; padding:0 18px;
     background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
   }
-  .columns { display:grid; grid-template-columns:1fr 1fr; gap:17px; align-items:start; }
+  .columns { display:grid; width:1080px; grid-template-columns:532px 532px; gap:16px; align-items:start; }
   .section {
-    position:relative; min-width:0; padding:0 21px 14px; overflow:hidden;
+    position:relative; width:532px; min-width:0; height:364px; box-sizing:border-box; padding:0 21px 14px; overflow-y:auto; overflow-x:hidden;
     border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line)); border-radius:4px;
     background:color-mix(in srgb,var(--surface) var(--panel-fill),transparent);
     box-shadow:var(--card-shadow); isolation:isolate; backdrop-filter:blur(var(--panel-blur)); -webkit-backdrop-filter:blur(var(--panel-blur));
     transition:border-color .25s,transform .25s,box-shadow .25s;
   }
+  #section-weekly { height:309px; }
   .section::before {
     content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
     background:var(--card-sheen);
@@ -283,7 +284,8 @@
   .delete:hover { opacity:1; color:#d98578; border-color:#d9857838; background:#d9857812; }
   .empty { padding:22px 4px; color:var(--muted); text-align:center; font-size:12px; }
   .footer {
-    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    .footer {
+    display:flex; width:1080px; height:34px; min-height:34px; box-sizing:border-box; justify-content:space-between; align-items:center; gap:12px;
     margin:18px 2px 0; color:var(--muted); font-size:11px;
   }
   .reset { border:1px solid var(--line); border-radius:7px; padding:7px 11px; background:var(--surface); color:var(--muted); font-size:11px; transition:all .2s; }
@@ -1410,7 +1412,7 @@ function updateUiSizeMonitor(){
     });
   });
   const results=document.getElementById("uiSizeResults");
-  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #11</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #12</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
 document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
