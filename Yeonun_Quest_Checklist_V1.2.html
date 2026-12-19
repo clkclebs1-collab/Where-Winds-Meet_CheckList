@@ -980,7 +980,7 @@ async function renderBackgroundGallery() {
   updateBackgroundOptionsState();
 }
 async function resetBackgroundImages(){
- if(!confirm("추가한 배경 이미지를 모두 삭제하고 기본 이미지만 남길까요?"))return;
+ if(!confirm("추가한 배경 이미지를 모두 삭제합니다."))return;
  const previous=appState.backgroundImages;appState.backgroundImages=[{id:"default",name:"기본 배경",type:"url",url:DEFAULT_IMAGE,builtin:true,rotationEnabled:true}];appState.activeBackgroundId="default";appState.autoBackground=false;stopBackgroundRotation();
  try{saveBackgroundData();save()}catch(e){appState.backgroundImages=previous;alert("브라우저 저장 공간이 부족해 초기화 상태를 저장하지 못했습니다.");return}
  if(backgroundTransitionTimer)clearTimeout(backgroundTransitionTimer);backgroundTransitionTimer=null;setHeroImage(DEFAULT_IMAGE,false);updateBackgroundOptionsState();await renderBackgroundGallery();scheduleBackgroundRotation();alert("배경 이미지가 초기화되었습니다. 기본 이미지만 남았습니다.")
@@ -1118,6 +1118,7 @@ document.getElementById("backgroundOrder").addEventListener("change", event => {
   scheduleBackgroundRotation();
 });
 document.getElementById("resetBackgroundSettings").addEventListener("click",()=>{
+ if(!confirm("배경 전환 설정을 기본값으로 되돌립니다."))return;
  appState.autoBackground=false;appState.backgroundInterval=60;appState.backgroundEffect="fade";appState.backgroundDuration=2000;appState.backgroundOrder="sequential";
  document.getElementById("backgroundInterval").value="60";document.getElementById("backgroundEffect").value="fade";document.getElementById("backgroundDuration").value="2000";document.getElementById("backgroundOrder").value="sequential";document.getElementById("autoBackground").checked=false;
  updateBackgroundOptionsState();save();scheduleBackgroundRotation()
@@ -1321,7 +1322,7 @@ addForm.addEventListener("submit",e=>{
   section.tasks.push({id:makeId(),text,done:false});save();render();input.value="";addForm.classList.remove("open");
 });
 document.getElementById("reset").addEventListener("click",()=>{
-  if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 모두 최초 기본값으로 되돌릴까요?"))return;
+  if(!confirm("퀘스트 추가·삭제·순서·완료 상태를 기본값으로 되돌립니다."))return;
   data = createDefaultData();
   save();
   render();
