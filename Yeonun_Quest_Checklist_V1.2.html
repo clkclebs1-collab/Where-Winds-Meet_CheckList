@@ -204,7 +204,8 @@
   .add-dialog-fields input { grid-row:2; }
   .add-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
   .add-cancel { border:1px solid var(--line); border-radius:8px; padding:0 18px; background:var(--surface-raised); color:var(--ink); font-size:12px; font-weight:800; }
-  .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; width:230px; max-height:48vh; overflow:auto; padding:7px 9px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110df0; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:none; box-shadow:0 2px 8px #0005; }
+  .ui-size-monitor { position:fixed; z-index:30; top:8px; left:8px; width:230px; max-height:48vh; overflow:auto; padding:7px 9px; border:1px solid #d7aa57aa; border-radius:5px; background:#17110df0; color:#f0d18b; font:10px/1.4 Consolas,monospace; letter-spacing:0; pointer-events:auto; box-shadow:0 2px 8px #0005; }
+  .ui-size-refresh { width:100%; margin:0 0 6px; padding:4px 6px; border:1px solid #d7aa5780; border-radius:3px; background:#302315; color:#fff0c7; font:inherit; cursor:pointer; }
   .ui-size-commit { margin-bottom:5px; padding-bottom:5px; border-bottom:1px solid #d7aa5780; color:#fff0c7; font-weight:800; letter-spacing:.04em; }
   .ui-size-row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid #ffffff20; }
   .ui-size-row:last-child { border-bottom:0; }
@@ -370,7 +371,7 @@
 </style>
 </head>
 <body>
-<div class="ui-size-monitor" id="uiSizeMonitor" aria-live="off">UI 크기 측정 중…</div>
+<div class="ui-size-monitor" id="uiSizeMonitor" aria-live="off"><button class="ui-size-refresh" id="refreshUiSize" type="button">크기 갱신</button><div id="uiSizeResults">크기 갱신 버튼을 눌러주세요.</div></div>
 <div class="background-stage" aria-hidden="true">
   <div class="background-layer" id="backgroundLayerA"></div>
   <div class="background-layer" id="backgroundLayerB"></div>
@@ -1193,10 +1194,10 @@ function formatNextResetDate(sectionId, now = new Date()) {
   return `${nextReset.getMonth() + 1}월 ${nextReset.getDate()}일`;
 }
 
-function render() {
-  root.replaceChildren();
-  let total = 0, completed = 0;
+function render(sectionId = null) {
+  if (sectionId === null) root.replaceChildren();
   data.forEach(section => {
+    if (sectionId !== null && section.id !== sectionId) return;
     const card = document.createElement("section");
     card.className = "section";
     card.dataset.sectionId = section.id;
@@ -1232,21 +1233,20 @@ function render() {
     const list = document.createElement("ul");
     if (!section.tasks.length) { const empty = document.createElement("li"); empty.className="empty"; empty.textContent="등록된 퀘스트가 없습니다."; list.append(empty); }
     section.tasks.forEach(task => {
-      total++; if (task.done) completed++;
       const li = document.createElement("li"); li.dataset.id = task.id; li.draggable = false;
       if (task.done) li.classList.add("done");
       const handle = document.createElement("span"); handle.className="handle"; handle.textContent="⠿"; handle.title="길게 눌러 드래그해서 순서 변경";
       const check = document.createElement("input"); check.type="checkbox"; check.className="check"; check.checked=task.done; check.setAttribute("aria-label",task.text+" 완료");
-      check.addEventListener("change",()=>{task.done=check.checked;save();render();});
+      check.addEventListener("change",()=>{task.done=check.checked;save();render(section.id);});
       const label = document.createElement("span"); label.className="task"; label.textContent=task.text;
       const toggleTask = ()=>{
         task.done=!task.done;
         save();
-        render();
+        render(section.id);
       };
       label.style.cursor="pointer";
       const del = document.createElement("button"); del.className="delete"; del.type="button"; del.textContent="×"; del.title="퀘스트 삭제"; del.setAttribute("aria-label",task.text+" 삭제");
-      del.addEventListener("click",()=>{section.tasks=section.tasks.filter(t=>t.id!==task.id);save();render();});
+      del.addEventListener("click",()=>{section.tasks=section.tasks.filter(t=>t.id!==task.id);save();render(section.id);});
       li.append(handle,check,label,del); list.append(li);
       let dragHoldTimer = null;
       let dragReady = false;
@@ -1291,11 +1291,15 @@ function render() {
         if(!dragged||dragged.sectionId!==section.id)return;
         const from=section.tasks.findIndex(t=>t.id===dragged.taskId),to=section.tasks.findIndex(t=>t.id===task.id);
         if(from<0||to<0)return;
-        const [moved]=section.tasks.splice(from,1);section.tasks.splice(to,0,moved);save();render();
+        const [moved]=section.tasks.splice(from,1);section.tasks.splice(to,0,moved);save();render(section.id);
       });
     });
-    card.append(list); root.append(card);
+    card.append(list);
+    const existingCard = root.querySelector(`[data-section-id="${section.id}"]`);
+    if (existingCard) existingCard.replaceWith(card); else root.append(card);
   });
+  const total = data.reduce((sum, section) => sum + section.tasks.length, 0);
+  const completed = data.reduce((sum, section) => sum + section.tasks.filter(task => task.done).length, 0);
   updateMobileSectionTabs();
   document.querySelector("#progress").innerHTML=`전체 진행 현황 <strong>${completed} / ${total}</strong> 완료`;
 }
@@ -1405,17 +1409,10 @@ function updateUiSizeMonitor(){
       rows.push(`<div class="ui-size-row"><span>${label}${suffix}</span><strong>${Math.round(rect.width)} × ${Math.round(rect.height)} px</strong></div>`);
     });
   });
-  monitor.innerHTML='<div class="ui-size-commit">COMMIT #9</div>'+ (rows.length?rows.join(""):"표시할 패널이 없습니다.");
+  const results=document.getElementById("uiSizeResults");
+  if(results) results.innerHTML='<div class="ui-size-commit">COMMIT #10</div>'+(rows.length?rows.join(""):"표시할 패널이 없습니다.");
 }
-const uiSizeObserver=new ResizeObserver(updateUiSizeMonitor);
-document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
-const uiSizeMutationObserver=new MutationObserver(()=>{
-  document.querySelectorAll("main,main > *,main .section").forEach(panel=>uiSizeObserver.observe(panel));
-  updateUiSizeMonitor();
-});
-uiSizeMutationObserver.observe(document.querySelector("main"),{subtree:true,childList:true,attributes:true,attributeFilter:["class","style"]});
-window.addEventListener("resize",updateUiSizeMonitor);
-requestAnimationFrame(updateUiSizeMonitor);
+document.getElementById("refreshUiSize").addEventListener("click",updateUiSizeMonitor);
 
 </script>
 </body>
