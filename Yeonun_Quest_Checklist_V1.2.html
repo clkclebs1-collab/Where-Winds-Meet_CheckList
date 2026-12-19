@@ -561,7 +561,7 @@ function swapBackgroundImages(sourceId,targetId){
  const from=appState.backgroundImages.findIndex(x=>x.id===sourceId),to=appState.backgroundImages.findIndex(x=>x.id===targetId);
  if(from<0||to<0)return;
  const moved=appState.backgroundImages[from];appState.backgroundImages[from]=appState.backgroundImages[to];appState.backgroundImages[to]=moved;
- saveBackgroundData();renderBackgroundGallery();scheduleBackgroundRotation();
+ saveBackgroundData();renderBackgroundGallery();scheduleBackgroundRotation(true);
 }
 backgroundGalleryElement.addEventListener("dragover",event=>{
  if(!draggedBackgroundId)return;event.preventDefault();event.dataTransfer.dropEffect="move";
@@ -758,7 +758,7 @@ function scheduleBackgroundRotation(preserveRemaining = false) {
 }
 async function toggleBackgroundImageRotation(id) {
   const item = appState.backgroundImages.find(entry => entry.id === id);
-  if (!item) return;
+  if (!item || appState.activeBackgroundId === id) return;
   const wasEnabled = item.rotationEnabled !== false;
 
 
@@ -790,6 +790,8 @@ async function toggleBackgroundImageRotation(id) {
   }
 }
 async function selectBackgroundImage(id, animate = true, rotationOnly = false) {
+  // 이미 표시 중인 배경은 다시 선택하지 않으며 자동전환 대기시간도 유지한다.
+  if (appState.activeBackgroundId === id) return;
   const requestId = ++backgroundSelectionRequestId;
   const item = appState.backgroundImages.find(entry => entry.id === id);
   if (!item || (rotationOnly && item.rotationEnabled === false)) return;
@@ -892,7 +894,12 @@ async function renderBackgroundGallery() {
       meta.append(current);
     }
     select.append(preview, meta);
-    select.addEventListener("click", () => selectBackgroundImage(item.id, true));
+    select.disabled = item.id === appState.activeBackgroundId;
+    select.setAttribute("aria-disabled", String(select.disabled));
+    select.addEventListener("click", () => {
+      if (item.id === appState.activeBackgroundId) return;
+      selectBackgroundImage(item.id, true);
+    });
     card.append(select);
     card.addEventListener("dragstart", event => {
       if (event.target.closest(".background-remove, .background-toggle")) {
@@ -914,12 +921,17 @@ async function renderBackgroundGallery() {
     rotationToggle.type = "button";
     rotationToggle.className = "background-toggle" + (item.rotationEnabled === false ? " is-disabled" : "");
     rotationToggle.append(createBackgroundIcon(item.rotationEnabled === false ? "eye-off" : "eye"));
+    const isCurrentImage = item.id === appState.activeBackgroundId;
     const isLastEnabledImage = item.rotationEnabled !== false && enabledCount <= 1;
-    rotationToggle.classList.toggle("is-locked", isLastEnabledImage);
-    rotationToggle.setAttribute("aria-disabled", String(isLastEnabledImage));
-    rotationToggle.title = isLastEnabledImage
-      ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
-      : (item.rotationEnabled === false ? "이미지 활성화" : "이미지 비활성화");
+    const isRotationLocked = isCurrentImage || isLastEnabledImage;
+    rotationToggle.disabled = isRotationLocked;
+    rotationToggle.classList.toggle("is-locked", isRotationLocked);
+    rotationToggle.setAttribute("aria-disabled", String(isRotationLocked));
+    rotationToggle.title = isCurrentImage
+      ? "현재 배경이미지는 비활성화할 수 없습니다."
+      : isLastEnabledImage
+        ? "마지막 활성화 이미지는 비활성화할 수 없습니다."
+        : (item.rotationEnabled === false ? "이미지 활성화" : "이미지 비활성화");
     rotationToggle.setAttribute("aria-label", item.name + (item.rotationEnabled === false ? " 이미지 활성화" : " 이미지 비활성화"));
     rotationToggle.addEventListener("click", () => toggleBackgroundImageRotation(item.id));
     card.append(rotationToggle);
@@ -928,9 +940,15 @@ async function renderBackgroundGallery() {
       remove.type = "button";
       remove.className = "background-remove";
       remove.append(createBackgroundIcon("trash"));
-      remove.title = "이미지 삭제";
-      remove.setAttribute("aria-label", item.name + " 삭제");
-      remove.addEventListener("click", () => removeBackgroundImage(item.id));
+      const isCurrentImage = item.id === appState.activeBackgroundId;
+      remove.disabled = isCurrentImage;
+      remove.classList.toggle("is-locked", isCurrentImage);
+      remove.title = isCurrentImage ? "현재 배경이미지는 삭제할 수 없습니다." : "이미지 삭제";
+      remove.setAttribute("aria-label", item.name + (isCurrentImage ? " 현재 배경이미지로 삭제 불가" : " 삭제"));
+      remove.addEventListener("click", () => {
+        if (item.id === appState.activeBackgroundId) return;
+        removeBackgroundImage(item.id);
+      });
       card.append(remove);
     }
     return card;
@@ -954,7 +972,7 @@ async function resetBackgroundImages(){
  if(backgroundTransitionTimer)clearTimeout(backgroundTransitionTimer);backgroundTransitionTimer=null;setHeroImage(DEFAULT_IMAGE,false);updateBackgroundOptionsState();await renderBackgroundGallery();scheduleBackgroundRotation();alert("배경 이미지가 초기화되었습니다. 기본 이미지만 남았습니다.")
 }
 async function removeBackgroundImage(id){
- const item=appState.backgroundImages.find(x=>x.id===id);if(!item||item.builtin)return;
+ const item=appState.backgroundImages.find(x=>x.id===id);if(!item||item.builtin||appState.activeBackgroundId===id)return;
  const wasCurrent=appState.activeBackgroundId===id, previous=appState.backgroundImages;
  appState.backgroundImages=previous.filter(x=>x.id!==id);if(wasCurrent)appState.activeBackgroundId="default";
  if(appState.backgroundImages.length<=1)appState.autoBackground=false;
